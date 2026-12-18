@@ -233,6 +233,46 @@
   }
   .moodback{margin-top:20px;}
 
+  /* 跨设备同步 */
+  .syncrow{margin-top:18px;display:flex;justify-content:center;}
+  .syncbox{
+    width:100%;max-width:342px;
+    background:#fffdf8;border:2.4px solid #4a3527;border-radius:20px;
+    box-shadow:5px 5px 0 #e3c9a8;
+    padding:26px 22px 22px;
+    display:flex;flex-direction:column;align-items:center;gap:12px;
+  }
+  .synctitle{font-size:20px;color:#4a3527;}
+  .synctext{
+    font-family:"Noto Serif SC",serif;
+    font-size:11px;line-height:1.9;color:#8b7360;text-align:center;
+  }
+  .synccode{
+    display:flex;align-items:center;gap:10px;
+    padding:9px 16px;border:2px dashed #c9a98a;border-radius:12px;
+    background:#fdf7ec;
+  }
+  .synccode.hide{display:none;}
+  .codeval{
+    font-family:"Noto Serif SC",serif;
+    font-size:17px;letter-spacing:.14em;color:#4a3527;
+  }
+  .syncinput{display:flex;gap:8px;width:100%;}
+  .syncinput input{
+    flex:1;min-width:0;
+    font-family:"Noto Serif SC",serif;font-size:14px;letter-spacing:.1em;
+    color:#4a3527;background:#fdf7ec;
+    border:2px solid #4a3527;border-radius:12px;
+    padding:9px 11px;outline:none;text-transform:uppercase;
+  }
+  .syncinput input::placeholder{color:#c2a98d;letter-spacing:.04em;font-size:12px;}
+  .syncinput .textbtn{font-size:13px;padding:9px 14px;white-space:nowrap;}
+  .syncactions{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;}
+  .syncnote{
+    font-family:"Noto Serif SC",serif;
+    font-size:10px;line-height:1.85;color:#b09377;text-align:center;
+  }
+
   @media(max-width:420px){
     body{padding:30px 18px;}
     .stage{min-height:calc(100vh - 60px);}
@@ -312,6 +352,9 @@
         <div class="grid" id="moodgrid"></div>
         <p class="moodsum" id="moodsum"></p>
       </div>
+      <div class="syncrow">
+        <button class="linkbtn" id="opensync">跨设备同步</button>
+      </div>
       <button class="textbtn moodback" id="closemood">回去</button>
     </section>
 
@@ -336,12 +379,33 @@
   <!-- ===== 存图浮层 ===== -->
   <div class="sheet hide" id="sheet">
     <div class="sheetbox">
-      <img id="shot" alt="这张卡片">
+      <img id="shot" alt="这张卡片" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7">
       <p class="sheettip" id="sheettip">长按图片保存到相册</p>
       <div class="sheetactions">
         <a class="textbtn primary" id="download" download="留一句给你.png">保存图片</a>
         <button class="textbtn" id="closesheet">关闭</button>
       </div>
+    </div>
+  </div>
+
+  <!-- ===== 同步浮层 ===== -->
+  <div class="sheet hide" id="syncsheet">
+    <div class="syncbox">
+      <p class="synctitle">跨设备同步</p>
+      <p class="synctext" id="synctext">生成一串码，在另一台设备输入它，就能看到这些记录。</p>
+      <div class="synccode hide" id="synccodebox">
+        <span class="codeval" id="codeval"></span>
+        <button class="linkbtn" id="copycode">复制</button>
+      </div>
+      <div class="syncinput">
+        <input id="codeinput" placeholder="输入同步码" maxlength="9" autocomplete="off" spellcheck="false">
+        <button class="textbtn" id="applycode">用这个码</button>
+      </div>
+      <div class="syncactions">
+        <button class="textbtn primary" id="newcode">生成新码</button>
+        <button class="textbtn" id="closesync">关闭</button>
+      </div>
+      <p class="syncnote">这串码就是钥匙，别发给别人。云端只存哪天和哪种心情，不存任何文字。</p>
     </div>
   </div>
 
@@ -394,7 +458,16 @@ let last = '';
 
 /* ===== 心情记录（只存在本机，不上传） ===== */
 const MOOD_KEY = 'healing_mood_v1';
+const CODE_KEY = 'healing_code_v1';
 const moodEl = document.getElementById('mood');
+
+/* 后端地址：本地调试自动连 8010，线上部署后把下面那个空字符串换成你的地址 */
+const API_BASE = (location.hostname === 'localhost' || location.hostname === '127.0.0.1')
+  ? 'http://127.0.0.1:8010'
+  : '';
+
+let SYNC_CODE = '';
+try { SYNC_CODE = localStorage.getItem(CODE_KEY) || ''; } catch (e) {}
 
 function keyOf(d){
   return d.getFullYear() + '-' +
@@ -402,17 +475,30 @@ function keyOf(d){
     String(d.getDate()).padStart(2, '0');
 }
 
+function saveMood(obj){
+  try { localStorage.setItem(MOOD_KEY, JSON.stringify(obj)); } catch (e) {}
+}
+
+/* 统一成 { 日期: {tone, at} }，兼容早期只存字符串的旧数据 */
 function loadMood(){
-  try { return JSON.parse(localStorage.getItem(MOOD_KEY) || '{}') || {}; }
-  catch (e) { return {}; }
+  let raw = {};
+  try { raw = JSON.parse(localStorage.getItem(MOOD_KEY) || '{}') || {}; }
+  catch (e) { raw = {}; }
+  const out = {};
+  Object.keys(raw).forEach(function (k){
+    const v = raw[k];
+    if (typeof v === 'string') out[k] = { tone: v, at: '' };
+    else if (v && v.tone) out[k] = { tone: v.tone, at: v.at || '' };
+  });
+  return out;
 }
 
 function rememberMood(t){
-  try {
-    const m = loadMood();
-    m[keyOf(new Date())] = t;
-    localStorage.setItem(MOOD_KEY, JSON.stringify(m));
-  } catch (e) {}
+  const m = loadMood();
+  const day = keyOf(new Date());
+  m[day] = { tone: t, at: new Date().toISOString() };
+  saveMood(m);
+  if (API_BASE && SYNC_CODE) pushOne(SYNC_CODE, day, t);
 }
 
 function renderMood(){
@@ -436,7 +522,8 @@ function renderMood(){
 
   days.forEach(function (d){
     const k = keyOf(d);
-    const t = data[k];
+    const rec = data[k];
+    const t = rec ? rec.tone : '';
     const cell = document.createElement('div');
     cell.className = 'cell' + (k === todayKey ? ' todayc' : '');
     if (t && Object.prototype.hasOwnProperty.call(tally, t)){
@@ -728,7 +815,7 @@ document.getElementById('closesheet').addEventListener('click', () => sheet.clas
 sheet.addEventListener('click', e => { if (e.target === sheet) sheet.classList.add('hide'); });
 
 /* ===== 心情页开合 ===== */
-document.getElementById('openmood').addEventListener('click', () => {
+document.getElementById('openmood').addEventListener('click', async () => {
   ask.classList.add('hide');
   answer.classList.add('hide');
   moodEl.classList.remove('hide');
@@ -736,6 +823,14 @@ document.getElementById('openmood').addEventListener('click', () => {
   void moodEl.offsetWidth;
   moodEl.classList.add('fade-in');
   renderMood();
+  refreshSyncLabel();
+  if (API_BASE && SYNC_CODE){
+    try {
+      await pullAndMerge(SYNC_CODE);
+      renderMood();
+      refreshSyncLabel();
+    } catch (e) {}
+  }
 });
 
 document.getElementById('closemood').addEventListener('click', () => {
@@ -745,6 +840,146 @@ document.getElementById('closemood').addEventListener('click', () => {
   void ask.offsetWidth;
   ask.classList.add('fade-in');
 });
+
+/* ===== 跨设备同步 ===== */
+const syncSheet = document.getElementById('syncsheet');
+const syncText = document.getElementById('synctext');
+const codeBox = document.getElementById('synccodebox');
+const codeVal = document.getElementById('codeval');
+const codeInput = document.getElementById('codeinput');
+const btnNewCode = document.getElementById('newcode');
+const btnApplyCode = document.getElementById('applycode');
+
+async function apiNewCode(){
+  const res = await fetch(API_BASE + '/api/code', { method: 'POST' });
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  return (await res.json()).code;
+}
+
+async function pushOne(code, day, tone){
+  try {
+    await fetch(API_BASE + '/api/moods/' + encodeURIComponent(code), {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ day: day, tone: tone })
+    });
+  } catch (e) {}
+}
+
+/* 拉云端、按日期合并、把本地独有的推上去 */
+async function pullAndMerge(code){
+  const res = await fetch(API_BASE + '/api/moods/' + encodeURIComponent(code));
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  const remote = (await res.json()).days || {};
+  const local = loadMood();
+
+  const merged = {};
+  const toPush = [];
+  const keys = {};
+  Object.keys(local).forEach(function (k){ keys[k] = 1; });
+  Object.keys(remote).forEach(function (k){ keys[k] = 1; });
+
+  Object.keys(keys).forEach(function (k){
+    const l = local[k];
+    const r = remote[k];
+    if (l && r){
+      merged[k] = (l.at || '') >= (r.at || '') ? l : { tone: r.tone, at: r.at };
+    } else if (l){
+      merged[k] = l;
+      toPush.push(k);
+    } else {
+      merged[k] = { tone: r.tone, at: r.at };
+    }
+  });
+
+  saveMood(merged);
+  for (let i = 0; i < toPush.length; i++){
+    await pushOne(code, toPush[i], merged[toPush[i]].tone);
+  }
+  return merged;
+}
+
+function refreshSyncLabel(){
+  const b = document.getElementById('opensync');
+  b.textContent = (API_BASE && SYNC_CODE) ? '已同步 · ' + SYNC_CODE : '跨设备同步';
+}
+
+function refreshSyncUI(){
+  if (SYNC_CODE){
+    codeBox.classList.remove('hide');
+    codeVal.textContent = SYNC_CODE;
+  } else {
+    codeBox.classList.add('hide');
+  }
+  if (!API_BASE){
+    syncText.textContent = '记录现在只存在这台设备上。接上服务器之后，这串码能把记录带到别的设备。';
+    btnNewCode.disabled = true;
+    btnApplyCode.disabled = true;
+  } else if (!SYNC_CODE){
+    syncText.textContent = '生成一串码，在另一台设备输入它，就能看到这些记录。';
+  }
+}
+
+function setCode(code){
+  SYNC_CODE = code;
+  try { localStorage.setItem(CODE_KEY, code); } catch (e) {}
+  refreshSyncUI();
+  refreshSyncLabel();
+}
+
+document.getElementById('opensync').addEventListener('click', () => {
+  syncSheet.classList.remove('hide');
+  refreshSyncUI();
+});
+
+document.getElementById('closesync').addEventListener('click', () => syncSheet.classList.add('hide'));
+syncSheet.addEventListener('click', e => { if (e.target === syncSheet) syncSheet.classList.add('hide'); });
+
+btnNewCode.addEventListener('click', async () => {
+  if (!API_BASE) return;
+  btnNewCode.disabled = true;
+  btnNewCode.textContent = '正在生成…';
+  try {
+    const code = await apiNewCode();
+    setCode(code);
+    await pullAndMerge(code);
+    renderMood();
+    syncText.textContent = '码生成好了。在另一台设备输入它，两边就通了。';
+  } catch (e) {
+    syncText.textContent = '连不上服务器，过一会儿再试。';
+  }
+  btnNewCode.disabled = false;
+  btnNewCode.textContent = '生成新码';
+});
+
+btnApplyCode.addEventListener('click', async () => {
+  const code = (codeInput.value || '').trim().toUpperCase();
+  if (code.length < 8){
+    syncText.textContent = '码是 9 位，像 K7FQ-2M9X 这样。';
+    return;
+  }
+  btnApplyCode.disabled = true;
+  try {
+    await pullAndMerge(code);
+    setCode(code);
+    renderMood();
+    syncText.textContent = '接通了。这台设备上已经能看到其他设备的记录。';
+  } catch (e) {
+    syncText.textContent = '这个码查不到，检查一下有没有抄错。';
+  }
+  btnApplyCode.disabled = false;
+});
+
+document.getElementById('copycode').addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText(SYNC_CODE);
+    syncText.textContent = '已复制。';
+  } catch (e) {
+    syncText.textContent = '复制不了，手动记一下：' + SYNC_CODE;
+  }
+});
+
+refreshSyncLabel();
 </script>
 </body>
 </html>
