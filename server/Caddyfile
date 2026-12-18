@@ -1,0 +1,5 @@
+# 换成你自己的域名后再启动
+api.example.com {
+	encode gzip
+	reverse_proxy api:8000
+}

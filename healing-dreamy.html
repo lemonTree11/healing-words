@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>留一句给你 · 梦境</title>
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Sans+SC:wght@200;300;400&display=swap">
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html,body{height:100%;}
+  body{
+    background:#0a0918;
+    color:#eae7f5;
+    font-family:"Noto Sans SC",system-ui,-apple-system,sans-serif;
+    font-weight:300;
+    display:flex;align-items:center;justify-content:center;
+    padding:44px 26px;
+    overflow:hidden;position:relative;
+    -webkit-font-smoothing:antialiased;
+  }
+
+  /* 光球 */
+  .orbs{position:absolute;inset:0;overflow:hidden;pointer-events:none;}
+  .orb{position:absolute;border-radius:50%;filter:blur(70px);opacity:.5;}
+  .orb.a{width:420px;height:420px;background:#6d4ad6;top:-140px;left:-120px;animation:drift1 26s ease-in-out infinite;}
+  .orb.b{width:380px;height:380px;background:#c4478f;bottom:-160px;right:-110px;animation:drift2 32s ease-in-out infinite;}
+  .orb.c{width:300px;height:300px;background:#2f7fb8;top:42%;right:8%;animation:drift3 22s ease-in-out infinite;opacity:.34;}
+  @keyframes drift1{0%,100%{transform:translate(0,0);}50%{transform:translate(70px,90px);}}
+  @keyframes drift2{0%,100%{transform:translate(0,0);}50%{transform:translate(-80px,-60px);}}
+  @keyframes drift3{0%,100%{transform:translate(0,0) scale(1);}50%{transform:translate(-40px,50px) scale(1.15);}}
+
+  /* 星点 */
+  .stars{position:absolute;inset:0;pointer-events:none;}
+  .star{position:absolute;width:2px;height:2px;border-radius:50%;background:#fff;opacity:.5;animation:twinkle 5s ease-in-out infinite;}
+  @keyframes twinkle{0%,100%{opacity:.08;}50%{opacity:.75;}}
+
+  .stage{
+    position:relative;z-index:2;
+    width:100%;max-width:470px;
+    display:flex;flex-direction:column;
+    min-height:520px;
+  }
+  .brand{
+    font-size:11px;letter-spacing:.46em;color:rgba(234,231,245,.38);
+    margin-bottom:auto;
+  }
+  .ask,.answer{
+    display:flex;flex-direction:column;align-items:center;
+    text-align:center;padding:50px 0;
+  }
+  .ask.hide,.answer.hide{display:none;}
+  .line{
+    font-size:18px;font-weight:200;line-height:2;
+    letter-spacing:.14em;color:rgba(255,255,255,.9);
+    margin-bottom:54px;
+    text-shadow:0 0 30px rgba(155,120,255,.5);
+  }
+  .choices{display:flex;flex-direction:column;gap:15px;width:100%;max-width:268px;}
+  .choice{
+    appearance:none;
+    background:rgba(255,255,255,.07);
+    border:1px solid rgba(255,255,255,.16);
+    border-radius:999px;
+    padding:15px 0;width:100%;
+    font-family:inherit;font-size:14px;font-weight:300;letter-spacing:.2em;
+    color:rgba(255,255,255,.88);cursor:pointer;
+    backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+    transition:transform .5s cubic-bezier(.2,.8,.3,1),background .5s ease,box-shadow .5s ease,border-color .5s ease;
+    position:relative;overflow:hidden;
+  }
+  .choice:hover{
+    background:rgba(255,255,255,.14);
+    border-color:rgba(255,255,255,.34);
+    transform:translateY(-2px);
+    box-shadow:0 8px 34px -8px rgba(160,120,255,.7);
+  }
+  .choice:active{transform:scale(.975);}
+
+  .quotebox{
+    min-height:130px;width:100%;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .quote{
+    font-size:20px;font-weight:200;line-height:2.15;
+    letter-spacing:.1em;
+    color:rgba(255,255,255,.96);
+    width:100%;text-align:center;
+    text-shadow:0 0 42px rgba(170,130,255,.55);
+  }
+  .ch{display:inline-block;opacity:0;animation:chIn .85s cubic-bezier(.22,.61,.36,1) forwards;}
+  @keyframes chIn{from{opacity:0;transform:translateY(9px);filter:blur(6px);}to{opacity:1;transform:none;filter:blur(0);}}
+  .from{
+    font-size:11px;letter-spacing:.34em;
+    color:rgba(234,231,245,.4);margin-top:36px;
+  }
+  .actions{display:flex;gap:26px;margin-top:52px;}
+  .textbtn{
+    appearance:none;
+    background:rgba(255,255,255,.05);
+    border:1px solid rgba(255,255,255,.13);
+    border-radius:999px;
+    font-family:inherit;font-size:12px;letter-spacing:.16em;font-weight:300;
+    color:rgba(255,255,255,.68);cursor:pointer;
+    padding:10px 22px;
+    backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+    transition:color .45s ease,background .45s ease,border-color .45s ease;
+  }
+  .textbtn:hover{color:#fff;background:rgba(255,255,255,.13);border-color:rgba(255,255,255,.3);}
+
+  .foot{
+    margin-top:auto;padding-top:36px;
+    font-size:10px;letter-spacing:.2em;
+    color:rgba(234,231,245,.26);text-align:center;
+  }
+  .fade-in{animation:fadeIn 1s ease forwards;}
+  @keyframes fadeIn{from{opacity:0;}to{opacity:1;}}
+  @media(max-width:420px){
+    body{padding:36px 22px;}
+    .stage{min-height:calc(100vh - 72px);}
+    .quote{font-size:18px;}
+    .quotebox{min-height:146px;}
+    .line{font-size:16px;}
+    .orb.a{width:300px;height:300px;}
+    .orb.b{width:280px;height:280px;}
+  }
+</style>
+</head>
+<body>
+  <div class="orbs">
+    <div class="orb a"></div>
+    <div class="orb b"></div>
+    <div class="orb c"></div>
+  </div>
+  <div class="stars" id="stars"></div>
+
+  <div class="stage">
+    <div class="brand"><span>SOMEWHERE QUIET</span></div>
+
+    <!-- ===== 视图：提问 ===== -->
+    <section class="ask" id="ask">
+      <p class="line">今天晚上，你需要一句什么话？</p>
+      <div class="choices">
+        <button class="choice" data-tone="tired"><span>我累了</span></button>
+        <button class="choice" data-tone="wronged"><span>有点委屈</span></button>
+        <button class="choice" data-tone="praise"><span>想被夸一句</span></button>
+      </div>
+    </section>
+
+    <!-- ===== 视图：回答 ===== -->
+    <section class="answer hide" id="answer">
+      <div class="quotebox"><p class="quote" id="quote"></p></div>
+      <p class="from">一个陌生人</p>
+      <div class="actions">
+        <button class="textbtn" id="again">再给我一句</button>
+        <button class="textbtn" id="back">换种心情</button>
+      </div>
+    </section>
+
+    <p class="foot">你随时可以关掉它，就像关掉一个噩梦</p>
+  </div>
+
+<script>
+/* ===== 星点生成 ===== */
+(function(){
+  const wrap = document.getElementById('stars');
+  let html = '';
+  for (let i = 0; i < 46; i++) {
+    const x = (Math.random() * 100).toFixed(2);
+    const y = (Math.random() * 100).toFixed(2);
+    const d = (Math.random() * 6).toFixed(2);
+    const s = (Math.random() * 1.4 + 0.8).toFixed(2);
+    html += '<span class="star" style="left:' + x + '%;top:' + y + '%;width:' + s + 'px;height:' + s + 'px;animation-delay:' + d + 's"></span>';
+  }
+  wrap.innerHTML = html;
+})();
+
+/* ===== 话术库 ===== */
+const LINES = {
+  tired: [
+    "今天你已经在很努力地撑着了，哪怕没有人看见。",
+    "累不叫脆弱，是身体在提醒你该歇一会儿了。",
+    "想不出办法的时候，先去睡一觉。很多答案在早上。",
+    "你不需要今天就有答案。先喘口气，也算在往前走。",
+    "你已经比昨天多走了那么一点，虽然那一点很小。",
+    "把该做的事都做完了，这一天就不算白过。",
+    "如果现在很难，那是因为你正扛着本该两个人扛的东西。"
+  ],
+  wronged: [
+    "别人怎么评价你，不改变你实际做过的事。",
+    "你没有做错什么，你只是遇上了一回不讲道理。",
+    "有些委屈说出来也没人懂，但我听见了。",
+    "你可以哭一会儿。眼睛会肿，但天会亮。",
+    "他那句话说明的是他，不是你。",
+    "你不必原谅，也不必记恨。先让自己好过一点。",
+    "被误解时不用拼命解释。懂的人不需要，不懂的人不相信。"
+  ],
+  praise: [
+    "你今天还是把饭吃了、把事做了，这不容易。",
+    "你说话的语速慢下来了，那是你在变稳。",
+    "你愿意来这里找一句话，说明你还没放弃自己。",
+    "你比自己以为的更有韧性，只是太熟悉自己的狼狈。",
+    "你照顾了那么多人，今天让我照顾你一下。",
+    "你值得被好好对待，哪怕今天没有别人来。",
+    "你身上有一种安静的力量，它不太响，但一直在。"
+  ]
+};
+
+const ask = document.getElementById('ask');
+const answer = document.getElementById('answer');
+const quote = document.getElementById('quote');
+let tone = 'tired';
+let last = '';
+
+function reveal(text){
+  quote.innerHTML = '';
+  [...text].forEach((ch, i) => {
+    const s = document.createElement('span');
+    s.className = 'ch';
+    s.textContent = (ch === ' ') ? '\u00A0' : ch;
+    s.style.animationDelay = (i * 32) + 'ms';
+    quote.appendChild(s);
+  });
+}
+
+function pick(){
+  const pool = LINES[tone];
+  let t = pool[Math.floor(Math.random() * pool.length)];
+  if (pool.length > 1) {
+    let guard = 0;
+    while (t === last && guard < 12) {
+      t = pool[Math.floor(Math.random() * pool.length)];
+      guard++;
+    }
+  }
+  last = t;
+  return t;
+}
+
+document.querySelectorAll('.choice').forEach(btn => {
+  btn.addEventListener('click', () => {
+    tone = btn.dataset.tone;
+    last = '';
+    ask.classList.add('hide');
+    answer.classList.remove('hide');
+    answer.classList.remove('fade-in');
+    void answer.offsetWidth;
+    answer.classList.add('fade-in');
+    reveal(pick());
+  });
+});
+
+document.getElementById('again').addEventListener('click', () => reveal(pick()));
+
+document.getElementById('back').addEventListener('click', () => {
+  answer.classList.add('hide');
+  ask.classList.remove('hide');
+  ask.classList.remove('fade-in');
+  void ask.offsetWidth;
+  ask.classList.add('fade-in');
+});
+</script>
+</body>
+</html>

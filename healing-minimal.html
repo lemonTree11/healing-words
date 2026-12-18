@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>留一句给你 · 极简</title>
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@300;400;500&family=Noto+Sans+SC:wght@300;400&display=swap">
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html,body{height:100%;}
+  body{
+    background:#fbfaf7;
+    color:#2b2a27;
+    font-family:"Noto Serif SC","Songti SC",serif;
+    display:flex;align-items:center;justify-content:center;
+    padding:48px 28px;
+    -webkit-font-smoothing:antialiased;
+    overflow:hidden;
+  }
+  .stage{
+    width:100%;max-width:460px;
+    display:flex;flex-direction:column;
+    min-height:520px;
+  }
+  .brand{
+    font-size:12px;letter-spacing:.42em;color:#b3afa6;
+    text-transform:uppercase;
+    margin-bottom:auto;
+  }
+  .brand span{display:inline-block;}
+  .ask,.answer{
+    display:flex;flex-direction:column;align-items:center;
+    text-align:center;
+    padding:56px 0;
+  }
+  .ask.hide,.answer.hide{display:none;}
+  .line{
+    font-size:19px;font-weight:300;line-height:2;
+    letter-spacing:.1em;color:#3a3833;
+    margin-bottom:52px;
+  }
+  .choices{display:flex;flex-direction:column;gap:14px;width:100%;max-width:250px;}
+  .choice{
+    appearance:none;background:transparent;
+    border:1px solid #dedad2;border-radius:2px;
+    padding:15px 0;width:100%;
+    font-family:inherit;font-size:14px;letter-spacing:.18em;
+    color:#5c584f;cursor:pointer;
+    transition:border-color .6s ease,color .6s ease,background .6s ease;
+  }
+  .choice:hover{border-color:#a8a396;color:#2b2a27;background:#fff;}
+  .choice:active{background:#f4f2ec;}
+  .quotebox{
+    min-height:132px;width:100%;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .quote{
+    font-size:21px;font-weight:300;line-height:2.1;
+    letter-spacing:.09em;color:#26251f;
+    width:100%;text-align:center;
+  }
+  .ch{display:inline-block;opacity:0;animation:chIn .7s cubic-bezier(.22,.61,.36,1) forwards;}
+  @keyframes chIn{from{opacity:0;transform:translateY(6px);filter:blur(3px);}to{opacity:1;transform:none;filter:blur(0);}}
+  .from{
+    font-size:12px;letter-spacing:.3em;color:#b3afa6;
+    margin-top:38px;
+  }
+  .actions{display:flex;gap:30px;margin-top:56px;}
+  .textbtn{
+    appearance:none;background:none;border:none;
+    font-family:inherit;font-size:13px;letter-spacing:.14em;
+    color:#8d887c;cursor:pointer;padding:6px 0;
+    border-bottom:1px solid transparent;
+    transition:color .5s ease,border-color .5s ease;
+  }
+  .textbtn:hover{color:#2b2a27;border-bottom-color:#cfcabd;}
+  .foot{
+    margin-top:auto;padding-top:40px;
+    font-family:"Noto Sans SC",system-ui,sans-serif;
+    font-size:11px;letter-spacing:.16em;color:#c5c1b7;
+    text-align:center;
+  }
+  .fade-in{animation:fadeIn .9s ease forwards;}
+  @keyframes fadeIn{from{opacity:0;}to{opacity:1;}}
+  @media(max-width:420px){
+    body{padding:38px 24px;}
+    .stage{min-height:calc(100vh - 76px);}
+    .quote{font-size:19px;}
+    .quotebox{min-height:150px;}
+    .line{font-size:17px;}
+  }
+</style>
+</head>
+<body>
+  <div class="stage">
+    <div class="brand"><span>a few words</span></div>
+
+    <!-- ===== 视图：提问 ===== -->
+    <section class="ask" id="ask">
+      <p class="line">今天，你需要一句什么话？</p>
+      <div class="choices">
+        <button class="choice" data-tone="tired"><span>我累了</span></button>
+        <button class="choice" data-tone="wronged"><span>有点委屈</span></button>
+        <button class="choice" data-tone="praise"><span>想被夸一句</span></button>
+      </div>
+    </section>
+
+    <!-- ===== 视图：回答 ===== -->
+    <section class="answer hide" id="answer">
+      <div class="quotebox"><p class="quote" id="quote"></p></div>
+      <p class="from">一个陌生人</p>
+      <div class="actions">
+        <button class="textbtn" id="again">再给我一句</button>
+        <button class="textbtn" id="back">换种心情</button>
+      </div>
+    </section>
+
+    <p class="foot">这里没有账号，没有广告，也没有人知道你来过</p>
+  </div>
+
+<script>
+/* ===== 话术库：三组情绪，各 7 句 ===== */
+const LINES = {
+  tired: [
+    "今天你已经在很努力地撑着了，哪怕没有人看见。",
+    "累不叫脆弱，是身体在提醒你该歇一会儿了。",
+    "想不出办法的时候，先去睡一觉。很多答案在早上。",
+    "你不需要今天就有答案。先喘口气，也算在往前走。",
+    "你已经比昨天多走了那么一点，虽然那一点很小。",
+    "把该做的事都做完了，这一天就不算白过。",
+    "如果现在很难，那是因为你正扛着本该两个人扛的东西。"
+  ],
+  wronged: [
+    "别人怎么评价你，不改变你实际做过的事。",
+    "你没有做错什么，你只是遇上了一回不讲道理。",
+    "有些委屈说出来也没人懂，但我听见了。",
+    "你可以哭一会儿。眼睛会肿，但天会亮。",
+    "他那句话说明的是他，不是你。",
+    "你不必原谅，也不必记恨。先让自己好过一点。",
+    "被误解时不用拼命解释。懂的人不需要，不懂的人不相信。"
+  ],
+  praise: [
+    "你今天还是把饭吃了、把事做了，这不容易。",
+    "你说话的语速慢下来了，那是你在变稳。",
+    "你愿意来这里找一句话，说明你还没放弃自己。",
+    "你比自己以为的更有韧性，只是太熟悉自己的狼狈。",
+    "你照顾了那么多人，今天让我照顾你一下。",
+    "你值得被好好对待，哪怕今天没有别人来。",
+    "你身上有一种安静的力量，它不太响，但一直在。"
+  ]
+};
+
+const ask = document.getElementById('ask');
+const answer = document.getElementById('answer');
+const quote = document.getElementById('quote');
+let tone = 'tired';
+let last = '';
+
+/* 逐字渐显 */
+function reveal(text){
+  quote.innerHTML = '';
+  const chars = [...text];
+  chars.forEach((ch, i) => {
+    const s = document.createElement('span');
+    s.className = 'ch';
+    s.textContent = (ch === ' ') ? '\u00A0' : ch;
+    s.style.animationDelay = (i * 26) + 'ms';
+    quote.appendChild(s);
+  });
+}
+
+/* 取一句，避免与上一句重复 */
+function pick(){
+  const pool = LINES[tone];
+  let t = pool[Math.floor(Math.random() * pool.length)];
+  if (pool.length > 1) {
+    let guard = 0;
+    while (t === last && guard < 12) {
+      t = pool[Math.floor(Math.random() * pool.length)];
+      guard++;
+    }
+  }
+  last = t;
+  return t;
+}
+
+document.querySelectorAll('.choice').forEach(btn => {
+  btn.addEventListener('click', () => {
+    tone = btn.dataset.tone;
+    last = '';
+    ask.classList.add('hide');
+    answer.classList.remove('hide');
+    answer.classList.remove('fade-in');
+    void answer.offsetWidth;
+    answer.classList.add('fade-in');
+    reveal(pick());
+  });
+});
+
+document.getElementById('again').addEventListener('click', () => reveal(pick()));
+
+document.getElementById('back').addEventListener('click', () => {
+  answer.classList.add('hide');
+  ask.classList.remove('hide');
+  ask.classList.remove('fade-in');
+  void ask.offsetWidth;
+  ask.classList.add('fade-in');
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>留一句给你 · 手绘</title>
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Ma+Shan+Zheng&family=Noto+Serif+SC:wght@400;600&display=swap">
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html,body{min-height:100%;}
+  body{
+    background-color:#fdf7ec;
+    background-image:
+      radial-gradient(circle at 20% 30%, rgba(180,120,80,.055) 0 1px, transparent 1px),
+      radial-gradient(circle at 70% 65%, rgba(180,120,80,.045) 0 1px, transparent 1px);
+    background-size:26px 26px, 34px 34px;
+    color:#4a3527;
+    font-family:"Ma Shan Zheng","Kaiti SC","STKaiti",serif;
+    display:flex;align-items:center;justify-content:center;
+    padding:40px 22px;
+    -webkit-font-smoothing:antialiased;
+  }
+  .stage{
+    width:100%;max-width:450px;
+    display:flex;flex-direction:column;
+    min-height:calc(100vh - 80px);
+  }
+  .brand{
+    display:flex;align-items:center;gap:10px;
+    margin-bottom:6px;
+  }
+  .brand span{
+    font-size:15px;letter-spacing:.2em;color:#b58763;
+  }
+  .doodle{display:block;}
+  .sun{width:46px;height:46px;flex:none;animation:sway 7s ease-in-out infinite;}
+  @keyframes sway{0%,100%{transform:rotate(-3deg);}50%{transform:rotate(4deg);}}
+
+  .ask,.answer{
+    display:flex;flex-direction:column;align-items:center;
+    text-align:center;
+    padding:30px 0 0;
+  }
+  .ask.hide,.answer.hide{display:none;}
+
+  .card{
+    background:#fffdf8;
+    border:2.4px solid #4a3527;
+    border-radius:22px;
+    box-shadow:5px 5px 0 #e3c9a8;
+    padding:34px 24px;
+    width:100%;
+    transform:rotate(-.5deg);
+  }
+  .line{
+    font-size:22px;line-height:1.9;color:#4a3527;
+    margin-bottom:8px;
+  }
+  .sub{
+    font-family:"Noto Serif SC",serif;
+    font-size:11px;letter-spacing:.18em;color:#b09377;
+    margin-bottom:24px;
+  }
+  .choices{display:flex;flex-direction:column;gap:12px;}
+  .choice{
+    appearance:none;
+    background:#fdf7ec;
+    border:2.2px solid #4a3527;
+    border-radius:16px;
+    padding:11px 0;width:100%;
+    font-family:inherit;font-size:19px;
+    color:#4a3527;cursor:pointer;
+    box-shadow:3px 3px 0 #e3c9a8;
+    transition:transform .18s ease,box-shadow .18s ease,background .3s ease;
+  }
+  .choice:hover{background:#fff8e9;transform:translate(1px,1px);box-shadow:2px 2px 0 #e3c9a8;}
+  .choice:active{transform:translate(3px,3px);box-shadow:0 0 0 #e3c9a8;}
+
+  .quotecard{
+    background:#fffdf8;
+    border:2.4px solid #4a3527;
+    border-radius:24px;
+    box-shadow:5px 5px 0 #e3c9a8;
+    padding:44px 26px 34px;
+    width:100%;
+    position:relative;
+    transform:rotate(.6deg);
+  }
+  .tape{
+    position:absolute;top:-13px;left:50%;
+    transform:translateX(-50%) rotate(-2deg);
+    width:82px;height:24px;
+    background:rgba(232,168,124,.62);
+    border-left:1px dashed rgba(74,53,39,.28);
+    border-right:1px dashed rgba(74,53,39,.28);
+  }
+  .quotebox{
+    min-height:150px;width:100%;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .quote{
+    font-size:23px;line-height:1.95;color:#4a3527;
+    width:100%;text-align:center;
+  }
+  .ch{display:inline-block;opacity:0;animation:chIn .55s cubic-bezier(.3,.7,.4,1) forwards;}
+  @keyframes chIn{from{opacity:0;transform:translateY(7px) rotate(1.5deg);}to{opacity:1;transform:none;}}
+  .from{
+    font-size:14px;letter-spacing:.16em;color:#b09377;
+    margin-top:26px;
+  }
+  .heart{width:26px;height:26px;margin:14px auto 0;display:block;}
+
+  .actions{display:flex;gap:14px;margin-top:26px;flex-wrap:wrap;justify-content:center;}
+  .textbtn{
+    appearance:none;background:#fffdf8;
+    border:2.2px solid #4a3527;border-radius:999px;
+    font-family:inherit;font-size:16px;
+    color:#4a3527;cursor:pointer;
+    padding:8px 20px;
+    box-shadow:3px 3px 0 #e3c9a8;
+    transition:transform .18s ease,box-shadow .18s ease,background .3s ease;
+  }
+  .textbtn:hover{background:#fff8e9;transform:translate(1px,1px);box-shadow:2px 2px 0 #e3c9a8;}
+  .textbtn:active{transform:translate(3px,3px);box-shadow:0 0 0 #e3c9a8;}
+
+  .grass{width:100%;max-width:300px;margin:26px auto 0;opacity:.85;}
+  .foot{
+    margin-top:auto;padding-top:22px;
+    font-family:"Noto Serif SC",serif;
+    font-size:11px;letter-spacing:.16em;color:#c2a98d;
+    text-align:center;
+  }
+  .fade-in{animation:fadeIn .55s ease forwards;}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(5px);}to{opacity:1;transform:none;}}
+
+  /* 主按钮 & 存图浮层 */
+  .textbtn.primary{background:#fbe8d5;}
+  .textbtn.primary:hover{background:#fbe0c9;}
+  .sheet{
+    position:fixed;inset:0;z-index:50;
+    background:rgba(74,53,39,.66);
+    display:flex;align-items:center;justify-content:center;
+    padding:22px;
+  }
+  .sheet.hide{display:none;}
+  .sheetbox{
+    display:flex;flex-direction:column;align-items:center;gap:13px;
+    width:100%;max-width:330px;
+  }
+  #shot{
+    width:100%;max-height:58vh;object-fit:contain;
+    border:3px solid #4a3527;border-radius:12px;
+    box-shadow:0 20px 44px rgba(0,0,0,.32);
+    background:#fdf7ec;
+  }
+  .sheettip{
+    font-family:"Noto Serif SC",serif;
+    font-size:12px;letter-spacing:.12em;color:#fff6e8;
+    text-align:center;line-height:1.7;
+  }
+  .sheetactions{display:flex;gap:12px;}
+  .sheetactions .textbtn{
+    font-family:"Noto Serif SC",serif;font-size:13px;letter-spacing:.06em;
+    padding:8px 18px;text-decoration:none;display:inline-block;
+  }
+
+  /* 今日一句 */
+  .today{
+    display:flex;flex-direction:column;align-items:center;gap:9px;
+    width:100%;margin-bottom:20px;
+  }
+  .todaytag{
+    font-family:"Noto Serif SC",serif;
+    font-size:10px;letter-spacing:.22em;color:#c2a98d;
+  }
+  .todaytext{
+    font-size:17px;line-height:1.85;color:#6b5544;
+    text-align:center;max-width:330px;
+  }
+
+  /* 底部入口 */
+  .footerow{
+    margin-top:auto;padding-top:20px;
+    display:flex;flex-direction:column;align-items:center;gap:10px;
+  }
+  .footerow .foot{margin-top:0;padding-top:0;}
+  .linkbtn{
+    appearance:none;background:none;border:none;
+    font-family:"Noto Serif SC",serif;
+    font-size:11px;letter-spacing:.18em;color:#b09377;
+    cursor:pointer;padding:4px 2px;
+    border-bottom:1px dashed rgba(176,147,119,.55);
+  }
+  .linkbtn:hover{color:#4a3527;border-bottom-color:#4a3527;}
+
+  /* 心情记录 */
+  .mood{
+    display:flex;flex-direction:column;align-items:center;
+    padding:26px 0 0;width:100%;
+  }
+  .mood.hide{display:none;}
+  .moodcard{
+    background:#fffdf8;
+    border:2.4px solid #4a3527;border-radius:22px;
+    box-shadow:5px 5px 0 #e3c9a8;
+    padding:28px 22px 24px;width:100%;
+    transform:rotate(-.4deg);
+  }
+  .moodtitle{
+    font-size:20px;line-height:1.6;text-align:center;color:#4a3527;
+    margin-bottom:6px;
+  }
+  .moodsub{
+    font-family:"Noto Serif SC",serif;
+    font-size:10px;letter-spacing:.16em;color:#b09377;
+    text-align:center;margin-bottom:18px;
+  }
+  .grid{display:grid;grid-template-columns:repeat(7,1fr);gap:9px;}
+  .cell{
+    aspect-ratio:1;border-radius:9px;
+    border:1.8px dashed #dcc7ac;background:#fdf9f0;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .cell.todayc{border-style:solid;border-color:#4a3527;}
+  .cell .dot{width:58%;height:58%;border-radius:50%;display:block;}
+  .dot.tired{background:#a9bccd;}
+  .dot.wronged{background:#c8b2da;}
+  .dot.praise{background:#f2b48d;}
+  .moodsum{
+    font-family:"Noto Serif SC",serif;
+    font-size:11px;line-height:1.9;letter-spacing:.06em;
+    color:#8b7360;text-align:center;margin-top:18px;
+  }
+  .moodback{margin-top:20px;}
+
+  @media(max-width:420px){
+    body{padding:30px 18px;}
+    .stage{min-height:calc(100vh - 60px);}
+    .quote{font-size:21px;}
+    .quotebox{min-height:146px;}
+    .line{font-size:20px;}
+    .card{padding:28px 18px;}
+    .quotecard{padding:38px 20px 30px;}
+  }
+  @media(min-width:820px){
+    .stage{min-height:auto;padding-bottom:18px;}
+  }
+</style>
+</head>
+<body>
+  <div class="stage">
+    <div class="brand">
+      <svg class="doodle sun" viewBox="0 0 64 64" aria-hidden="true">
+        <circle cx="32" cy="32" r="12" fill="#ffe0a8" stroke="#4a3527" stroke-width="2.4"/>
+        <g stroke="#4a3527" stroke-width="2.4" stroke-linecap="round">
+          <line x1="32" y1="7" x2="32" y2="14"/>
+          <line x1="32" y1="50" x2="32" y2="57"/>
+          <line x1="7" y1="32" x2="14" y2="32"/>
+          <line x1="50" y1="32" x2="57" y2="32"/>
+          <line x1="15" y1="15" x2="20" y2="20"/>
+          <line x1="44" y1="44" x2="49" y2="49"/>
+          <line x1="49" y1="15" x2="44" y2="20"/>
+          <line x1="20" y1="44" x2="15" y2="49"/>
+        </g>
+        <circle cx="27.5" cy="30" r="1.5" fill="#4a3527"/>
+        <circle cx="36.5" cy="30" r="1.5" fill="#4a3527"/>
+        <path d="M28 36 q4 3.2 8 0" fill="none" stroke="#4a3527" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+      <span>留一句给你</span>
+    </div>
+
+    <!-- ===== 视图：提问 ===== -->
+    <section class="ask" id="ask">
+      <div class="today">
+        <span class="todaytag">今天的一句</span>
+        <span class="todaytext" id="todaytext"></span>
+      </div>
+      <div class="card">
+        <p class="line">今天想听点什么？</p>
+        <p class="sub">选一个，我给你写一句</p>
+        <div class="choices">
+          <button class="choice" data-tone="tired"><span>我累了</span></button>
+          <button class="choice" data-tone="wronged"><span>有点委屈</span></button>
+          <button class="choice" data-tone="praise"><span>想被夸一句</span></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== 视图：回答 ===== -->
+    <section class="answer hide" id="answer">
+      <div class="quotecard">
+        <span class="tape"></span>
+        <div class="quotebox"><p class="quote" id="quote"></p></div>
+        <p class="from">一个陌生人</p>
+        <svg class="heart" viewBox="0 0 32 32" aria-hidden="true">
+          <path d="M16 27C16 27 4 19.5 4 11.8 4 7.9 7.1 5 10.8 5c2.2 0 4.2 1.1 5.2 2.8C17 6.1 19 5 21.2 5 24.9 5 28 7.9 28 11.8 28 19.5 16 27 16 27z"
+                fill="#f2b6a0" stroke="#4a3527" stroke-width="2.2" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div class="actions">
+        <button class="textbtn primary" id="save">存下这句话</button>
+        <button class="textbtn" id="again">再写一句</button>
+        <button class="textbtn" id="back">换种心情</button>
+      </div>
+    </section>
+
+    <!-- ===== 视图：心情记录 ===== -->
+    <section class="mood hide" id="mood">
+      <div class="moodcard">
+        <p class="moodtitle">这些天，你来过</p>
+        <p class="moodsub">最近四周</p>
+        <div class="grid" id="moodgrid"></div>
+        <p class="moodsum" id="moodsum"></p>
+      </div>
+      <button class="textbtn moodback" id="closemood">回去</button>
+    </section>
+
+    <svg class="grass" viewBox="0 0 300 40" aria-hidden="true">
+      <g fill="none" stroke="#b3c99b" stroke-width="2.4" stroke-linecap="round">
+        <path d="M40 38 q-2 -12 3 -20"/>
+        <path d="M46 38 q4 -10 10 -15"/>
+        <path d="M118 38 q-3 -14 2 -22"/>
+        <path d="M124 38 q5 -9 12 -13"/>
+        <path d="M196 38 q-2 -11 4 -18"/>
+        <path d="M203 38 q6 -11 13 -16"/>
+        <path d="M262 38 q-2 -10 3 -17"/>
+      </g>
+    </svg>
+
+    <div class="footerow">
+      <button class="linkbtn" id="openmood">我留下的心情</button>
+      <p class="foot">画得不好，但话是真的</p>
+    </div>
+  </div>
+
+  <!-- ===== 存图浮层 ===== -->
+  <div class="sheet hide" id="sheet">
+    <div class="sheetbox">
+      <img id="shot" alt="这张卡片">
+      <p class="sheettip" id="sheettip">长按图片保存到相册</p>
+      <div class="sheetactions">
+        <a class="textbtn primary" id="download" download="留一句给你.png">保存图片</a>
+        <button class="textbtn" id="closesheet">关闭</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+/* ===== 话术库 ===== */
+const LINES = {
+  tired: [
+    "今天你已经在很努力地撑着了，哪怕没有人看见。",
+    "累不叫脆弱，是身体在提醒你该歇一会儿了。",
+    "想不出办法的时候，先去睡一觉。很多答案在早上。",
+    "你不需要今天就有答案。先喘口气，也算在往前走。",
+    "你已经比昨天多走了那么一点，虽然那一点很小。",
+    "把该做的事都做完了，这一天就不算白过。",
+    "如果现在很难，那是因为你正扛着本该两个人扛的东西。",
+    "你已经很久没有好好休息了，这不是你的错。",
+    "今天做不完的事，明天它还在，但你得先有力气。",
+    "撑着的时候不用装得很轻松，我看得出来。"
+  ],
+  wronged: [
+    "别人怎么评价你，不改变你实际做过的事。",
+    "你没有做错什么，你只是遇上了一回不讲道理。",
+    "有些委屈说出来也没人懂，但我听见了。",
+    "你可以哭一会儿。眼睛会肿，但天会亮。",
+    "他那句话说明的是他，不是你。",
+    "你不必原谅，也不必记恨。先让自己好过一点。",
+    "被误解时不用拼命解释。懂的人不需要，不懂的人不相信。",
+    "被辜负这种事，不需要你反省自己哪里不够好。",
+    "你解释了那么多，其实只是想被认真听一次。",
+    "有些人不值得你反复证明自己，真的。"
+  ],
+  praise: [
+    "你今天还是把饭吃了、把事做了，这不容易。",
+    "你说话的语速慢下来了，那是你在变稳。",
+    "你愿意来这里找一句话，说明你还没放弃自己。",
+    "你比自己以为的更有韧性，只是太熟悉自己的狼狈。",
+    "你照顾了那么多人，今天让我照顾你一下。",
+    "你值得被好好对待，哪怕今天没有别人来。",
+    "你身上有一种安静的力量，它不太响，但一直在。",
+    "你把一件很难的事做成了，而且没有惊动任何人。",
+    "你对别人的耐心，比你以为的更多。",
+    "你的善良不是软弱，是你选择了体面。"
+  ]
+};
+
+const ask = document.getElementById('ask');
+const answer = document.getElementById('answer');
+const quote = document.getElementById('quote');
+let tone = 'tired';
+let last = '';
+
+/* ===== 心情记录（只存在本机，不上传） ===== */
+const MOOD_KEY = 'healing_mood_v1';
+const moodEl = document.getElementById('mood');
+
+function keyOf(d){
+  return d.getFullYear() + '-' +
+    String(d.getMonth() + 1).padStart(2, '0') + '-' +
+    String(d.getDate()).padStart(2, '0');
+}
+
+function loadMood(){
+  try { return JSON.parse(localStorage.getItem(MOOD_KEY) || '{}') || {}; }
+  catch (e) { return {}; }
+}
+
+function rememberMood(t){
+  try {
+    const m = loadMood();
+    m[keyOf(new Date())] = t;
+    localStorage.setItem(MOOD_KEY, JSON.stringify(m));
+  } catch (e) {}
+}
+
+function renderMood(){
+  const data = loadMood();
+  const grid = document.getElementById('moodgrid');
+  const sum = document.getElementById('moodsum');
+  grid.innerHTML = '';
+
+  const now = new Date();
+  now.setHours(0, 0, 0, 0);
+  const todayKey = keyOf(now);
+  const days = [];
+  for (let i = 27; i >= 0; i--){
+    const d = new Date(now);
+    d.setDate(now.getDate() - i);
+    days.push(d);
+  }
+
+  let count = 0;
+  const tally = { tired: 0, wronged: 0, praise: 0 };
+
+  days.forEach(function (d){
+    const k = keyOf(d);
+    const t = data[k];
+    const cell = document.createElement('div');
+    cell.className = 'cell' + (k === todayKey ? ' todayc' : '');
+    if (t && Object.prototype.hasOwnProperty.call(tally, t)){
+      count++;
+      tally[t]++;
+      const dot = document.createElement('span');
+      dot.className = 'dot ' + t;
+      cell.appendChild(dot);
+    }
+    grid.appendChild(cell);
+  });
+
+  if (!count){
+    sum.textContent = '还没有记录。等你想说的时候，我在这儿。';
+    return;
+  }
+
+  let top = 'tired';
+  if (tally.wronged > tally[top]) top = 'wronged';
+  if (tally.praise > tally[top]) top = 'praise';
+
+  const maps = {
+    tired: '最近四周你来过 ' + count + ' 次，累的时候最多。撑着的日子，也算数。',
+    wronged: '最近四周你来过 ' + count + ' 次，委屈的时候最多。以后别一个人咽。',
+    praise: '最近四周你来过 ' + count + ' 次，想被夸的时候最多。这没什么不好意思的。'
+  };
+  sum.textContent = maps[top];
+}
+
+/* 今日一句：按日期定，一天之内不变 */
+function initToday(){
+  const all = LINES.tired.concat(LINES.wronged, LINES.praise);
+  const k = keyOf(new Date());
+  let h = 2166136261;
+  for (let i = 0; i < k.length; i++){
+    h ^= k.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  const el = document.getElementById('todaytext');
+  if (el) el.textContent = all[Math.abs(h) % all.length];
+}
+initToday();
+
+function reveal(text){
+  quote.innerHTML = '';
+  [...text].forEach((ch, i) => {
+    const s = document.createElement('span');
+    s.className = 'ch';
+    s.textContent = (ch === ' ') ? '\u00A0' : ch;
+    s.style.animationDelay = (i * 22) + 'ms';
+    quote.appendChild(s);
+  });
+}
+
+function pick(){
+  const pool = LINES[tone];
+  let t = pool[Math.floor(Math.random() * pool.length)];
+  if (pool.length > 1) {
+    let guard = 0;
+    while (t === last && guard < 12) {
+      t = pool[Math.floor(Math.random() * pool.length)];
+      guard++;
+    }
+  }
+  last = t;
+  return t;
+}
+
+document.querySelectorAll('.choice').forEach(btn => {
+  btn.addEventListener('click', () => {
+    tone = btn.dataset.tone;
+    rememberMood(tone);
+    last = '';
+    ask.classList.add('hide');
+    answer.classList.remove('hide');
+    answer.classList.remove('fade-in');
+    void answer.offsetWidth;
+    answer.classList.add('fade-in');
+    reveal(pick());
+  });
+});
+
+document.getElementById('again').addEventListener('click', () => reveal(pick()));
+
+document.getElementById('back').addEventListener('click', () => {
+  answer.classList.add('hide');
+  ask.classList.remove('hide');
+  ask.classList.remove('fade-in');
+  void ask.offsetWidth;
+  ask.classList.add('fade-in');
+});
+
+/* ===== 生成 3:4 手绘卡片 ===== */
+const sheet = document.getElementById('sheet');
+const shot = document.getElementById('shot');
+const tipEl = document.getElementById('sheettip');
+const dlEl = document.getElementById('download');
+const isTouch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
+
+function roundRectPath(ctx, x, y, w, h, r){
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + w - r, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+  ctx.lineTo(x + w, y + h - r);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  ctx.lineTo(x + r, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+  ctx.lineTo(x, y + r);
+  ctx.quadraticCurveTo(x, y, x + r, y);
+  ctx.closePath();
+}
+
+function drawSun(ctx, cx, cy, r){
+  ctx.save();
+  ctx.strokeStyle = '#4a3527';
+  ctx.fillStyle = '#ffe0a8';
+  ctx.lineWidth = 2.4;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  for (let i = 0; i < 8; i++){
+    const a = i * Math.PI / 4 + 0.08;
+    ctx.beginPath();
+    ctx.moveTo(cx + Math.cos(a) * (r + 8), cy + Math.sin(a) * (r + 8));
+    ctx.lineTo(cx + Math.cos(a) * (r + 18), cy + Math.sin(a) * (r + 18));
+    ctx.stroke();
+  }
+  ctx.fillStyle = '#4a3527';
+  ctx.beginPath(); ctx.arc(cx - r * 0.3, cy - r * 0.12, 1.9, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(cx + r * 0.3, cy - r * 0.12, 1.9, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath();
+  ctx.arc(cx, cy + r * 0.1, r * 0.45, 0.25 * Math.PI, 0.75 * Math.PI);
+  ctx.stroke();
+  ctx.restore();
+}
+
+/* 断行：优先在标点后断，并挑一个不会出现孤字行的字号 */
+function splitSegs(text){
+  const marks = '，。！？；：、…';
+  const segs = [];
+  let buf = '';
+  for (const ch of text){
+    buf += ch;
+    if (marks.indexOf(ch) >= 0){ segs.push(buf); buf = ''; }
+  }
+  if (buf) segs.push(buf);
+  return segs;
+}
+
+function wrapSegs(ctx, segs, maxW){
+  const lines = [];
+  let cur = '';
+
+  segs.forEach(function (seg){
+    if (ctx.measureText(cur + seg).width <= maxW){
+      cur += seg;
+      return;
+    }
+    if (cur){ lines.push(cur); cur = ''; }
+    if (ctx.measureText(seg).width <= maxW){
+      cur = seg;
+      return;
+    }
+    let piece = '';
+    for (const ch of seg){
+      if (ctx.measureText(piece + ch).width > maxW && piece){
+        lines.push(piece);
+        piece = ch;
+      } else {
+        piece += ch;
+      }
+    }
+    cur = piece;
+  });
+
+  if (cur) lines.push(cur);
+  return lines;
+}
+
+function layoutText(ctx, text, maxW, startSize){
+  const segs = splitSegs(text);
+  let chosen = null;
+  for (let size = startSize; size >= 44; size -= 2){
+    ctx.font = size + 'px "Ma Shan Zheng","Kaiti SC","STKaiti",serif';
+    const lines = wrapSegs(ctx, segs, maxW);
+    chosen = { size: size, lines: lines };
+    const noOrphan = lines.every(function (l){ return l.length >= 3; });
+    if (noOrphan && lines.length <= 4) break;
+  }
+  return chosen;
+}
+
+async function buildCard(text){
+  const W = 900, H = 1200;
+  const cv = document.createElement('canvas');
+  cv.width = W;
+  cv.height = H;
+  const ctx = cv.getContext('2d');
+  const startSize = text.length > 26 ? 62 : 68;
+
+  /* 先把这句话用到的字加载齐，避免存出来变宋体 */
+  try {
+    await document.fonts.load(startSize + 'px "Ma Shan Zheng"', text);
+    await document.fonts.load('30px "Ma Shan Zheng"', text);
+  } catch (e) {}
+
+  /* 纸底 + 纸纹 */
+  ctx.fillStyle = '#fdf7ec';
+  ctx.fillRect(0, 0, W, H);
+  for (let i = 0; i < 1500; i++){
+    ctx.beginPath();
+    ctx.arc(Math.random() * W, Math.random() * H, 1, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(180,120,80,.05)';
+    ctx.fill();
+  }
+
+  /* 手绘虚线框 */
+  ctx.save();
+  ctx.strokeStyle = 'rgba(74,53,39,.22)';
+  ctx.lineWidth = 2.5;
+  ctx.setLineDash([10, 9]);
+  roundRectPath(ctx, 56, 56, W - 112, H - 112, 26);
+  ctx.stroke();
+  ctx.restore();
+
+  drawSun(ctx, 128, 152, 30);
+
+  /* 正文 */
+  ctx.fillStyle = '#4a3527';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  const layout = layoutText(ctx, text, W - 160, startSize);
+  const lines = layout.lines;
+  const lh = layout.size * 1.78;
+  const blockH = lines.length * lh;
+  const startY = (H / 2 - 30) - blockH / 2 + lh / 2;
+  lines.forEach((ln, i) => ctx.fillText(ln, W / 2, startY + i * lh));
+
+  /* 手绘短线 */
+  const decoY = startY + blockH - lh / 2 + 96;
+  ctx.strokeStyle = 'rgba(176,147,119,.75)';
+  ctx.lineWidth = 3;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(W / 2 - 42, decoY);
+  ctx.quadraticCurveTo(W / 2, decoY + 9, W / 2 + 42, decoY);
+  ctx.stroke();
+
+  /* 落款 */
+  ctx.font = '30px "Ma Shan Zheng","Kaiti SC",serif';
+  ctx.fillStyle = '#b09377';
+  ctx.fillText('一个陌生人', W / 2, decoY + 92);
+
+  return cv;
+}
+
+document.getElementById('save').addEventListener('click', async () => {
+  const text = (document.getElementById('quote').textContent || '').replace(/\u00A0/g, ' ').trim();
+  if (!text) return;
+  const btn = document.getElementById('save');
+  const oldLabel = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = '正在写…';
+  try {
+    const cv = await buildCard(text);
+    cv.toBlob(blob => {
+      btn.disabled = false;
+      btn.textContent = oldLabel;
+      if (!blob) return;
+      if (shot.dataset.url) URL.revokeObjectURL(shot.dataset.url);
+      const url = URL.createObjectURL(blob);
+      shot.src = url;
+      shot.dataset.url = url;
+      dlEl.href = url;
+      tipEl.textContent = isTouch ? '长按图片保存到相册' : '点下面保存，或右键图片另存为';
+      dlEl.style.display = isTouch ? 'none' : '';
+      sheet.classList.remove('hide');
+    }, 'image/png');
+  } catch (e) {
+    btn.disabled = false;
+    btn.textContent = oldLabel;
+  }
+});
+
+document.getElementById('closesheet').addEventListener('click', () => sheet.classList.add('hide'));
+sheet.addEventListener('click', e => { if (e.target === sheet) sheet.classList.add('hide'); });
+
+/* ===== 心情页开合 ===== */
+document.getElementById('openmood').addEventListener('click', () => {
+  ask.classList.add('hide');
+  answer.classList.add('hide');
+  moodEl.classList.remove('hide');
+  moodEl.classList.remove('fade-in');
+  void moodEl.offsetWidth;
+  moodEl.classList.add('fade-in');
+  renderMood();
+});
+
+document.getElementById('closemood').addEventListener('click', () => {
+  moodEl.classList.add('hide');
+  ask.classList.remove('hide');
+  ask.classList.remove('fade-in');
+  void ask.offsetWidth;
+  ask.classList.add('fade-in');
+});
+</script>
+</body>
+</html>
