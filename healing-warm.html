@@ -2,11 +2,40 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
+<!-- viewport-fit=cover 是给 iPhone 刘海屏用的：让页面能铺到屏幕边缘，
+     具体的安全距离交给 body 的 padding 处理，否则内容会被刘海咬掉一块 -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>留一句给你 · 手绘</title>
+<!--
+  字体走自托管镜像（miaoda），不直连 Google Fonts —— 后者在国内大部分地区打不开，
+  页面会先卡在等字体上，然后退成默认宋体，手绘感全没了。
+
+  两个字体分工：
+    Ma Shan Zheng（手写体）：标题、"我累了"这类按钮、话术大字
+    Noto Serif SC（思源宋体）：所有 10-12px 的小字
+  为什么不统一用手写体？因为手写体在小字号下笔画会粘在一起，几乎认不出。
+-->
 <link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Ma+Shan+Zheng&family=Noto+Serif+SC:wght@400;600&display=swap">
 <style>
+  /*
+    整套配色（想换风格，改这几个值就够了）：
+
+      纸底      #fdf7ec      卡片底    #fffdf8
+      描边      #4a3527      硬阴影    #e3c9a8
+      小字      #b09377      更淡小字  #c2a98d
+      主按钮    #fbe8d5      遮罩      rgba(74,53,39,.66)
+
+    注意这里全部是写死的色值，没有用 CSS 变量。
+    原因是这个文件会被单独拷来拷去，变量多一层反而容易在复制时漏掉定义。
+  */
   *{margin:0;padding:0;box-sizing:border-box;}
+  /*
+    纸的感觉是三层叠出来的，少一层就变"白底网页"：
+      1) background-color 米色打底
+      2) 两层 radial-gradient 画小圆点（26px 和 34px 两种间距，故意错开，
+         不然会排成规整的网格，一眼看出是 CSS 画的）
+      3) 光学字重优化（-webkit-font-smoothing），手写体在 Mac 上会细一点，更像笔尖
+  */
   html,body{min-height:100%;}
   body{
     background-color:#fdf7ec;
@@ -20,6 +49,11 @@
     padding:40px 22px;
     -webkit-font-smoothing:antialiased;
   }
+  /*
+    .stage 是内容容器，450px 封顶 —— 手机上铺满，桌面上也不会被拉成一条超长的横排。
+    min-height:calc(100vh - 80px) 配合子元素的 margin-top:auto，
+    能把底部那句话压到屏幕最下面，中间留白。
+  */
   .stage{
     width:100%;max-width:450px;
     display:flex;flex-direction:column;
@@ -33,9 +67,12 @@
     font-size:15px;letter-spacing:.2em;color:#b58763;
   }
   .doodle{display:block;}
+  /* 小太阳轻微摇摆：7 秒一个来回、±3~4 度。幅度再大就假了，像在点头 */
   .sun{width:46px;height:46px;flex:none;animation:sway 7s ease-in-out infinite;}
   @keyframes sway{0%,100%{transform:rotate(-3deg);}50%{transform:rotate(4deg);}}
 
+  /* .hide 统一控制"换页"：display:none 比 opacity:0 干净，
+     不会留下看不见但能点到的东西 */
   .ask,.answer{
     display:flex;flex-direction:column;align-items:center;
     text-align:center;
@@ -43,6 +80,16 @@
   }
   .ask.hide,.answer.hide{display:none;}
 
+  /*
+    手绘卡片的三件套，缺一件就变普通圆角卡片：
+
+      1) border 2.4px 偏粗的实线 —— 手绘的线不会细成 1px
+      2) box-shadow 用 5px 5px 0（0 模糊）—— 这是"硬阴影"，
+         模拟纸张叠起来的厚度；用模糊阴影就变 App 卡片了
+      3) transform:rotate(-.5deg) —— 轻微歪一点，像随手摆上去的
+
+    第三个最容易被忽略，但也最有效：所有元素都摆得笔直，就会显出一种"机器感"。
+  */
   .card{
     background:#fffdf8;
     border:2.4px solid #4a3527;
@@ -62,6 +109,8 @@
     margin-bottom:24px;
   }
   .choices{display:flex;flex-direction:column;gap:12px;}
+  /* 按压效果做的是"按钮真的被按下去"：往下挪 3px，同时把硬阴影收没，
+     视觉上就像纸被压平了。只改颜色是不够的，手感差很多。 */
   .choice{
     appearance:none;
     background:#fdf7ec;
@@ -86,6 +135,7 @@
     position:relative;
     transform:rotate(.6deg);
   }
+  /* 顶部那截"胶带"：一个半透明小方块 + 两侧虚线边，模拟胶带撕开的毛边 */
   .tape{
     position:absolute;top:-13px;left:50%;
     transform:translateX(-50%) rotate(-2deg);
@@ -94,6 +144,16 @@
     border-left:1px dashed rgba(74,53,39,.28);
     border-right:1px dashed rgba(74,53,39,.28);
   }
+  /*
+    ★ 这里是踩过线上 bug 的地方，别改回 flex。
+
+    最早 .quote 自己就是 flex 容器（为了垂直居中），而整句话又被拆成一堆
+    逐字的 <span>。flex 默认 flex-wrap:nowrap，于是每个 span 都成了不换行的
+    flex item，整句话被压成一行，直接冲出卡片左右边界 —— 用户截图反馈的就是这个。
+
+    正确做法是把"撑高度 + 居中"交给外层的 .quotebox（它是 flex），
+    里面的 .quote 退回普通块级元素，让文字按正常规则换行。
+  */
   .quotebox{
     min-height:150px;width:100%;
     display:flex;align-items:center;justify-content:center;
@@ -102,6 +162,8 @@
     font-size:23px;line-height:1.95;color:#4a3527;
     width:100%;text-align:center;
   }
+  /* 逐字出现：每个字都是一个 span，靠 animation-delay 排队，
+     延迟值在 JS 里按序号 *22ms 写进 style（见 reveal()） */
   .ch{display:inline-block;opacity:0;animation:chIn .55s cubic-bezier(.3,.7,.4,1) forwards;}
   @keyframes chIn{from{opacity:0;transform:translateY(7px) rotate(1.5deg);}to{opacity:1;transform:none;}}
   .from{
@@ -136,6 +198,14 @@
   /* 主按钮 & 存图浮层 */
   .textbtn.primary{background:#fbe8d5;}
   .textbtn.primary:hover{background:#fbe0c9;}
+  /*
+    浮层这里也踩过一个坑：一开始给遮罩加了 backdrop-filter:blur(3px)，
+    想做毛玻璃。真机看着没问题，但用无头浏览器截图时会多出一张卡片重影 ——
+    毛玻璃要复制一份底层的绘制结果，而那一刻 canvas 还在画，就被复制进去了。
+
+    而且毛玻璃在低端安卓上会掉帧。最后改成纯色半透明遮罩（.66 的棕），
+    既没有重影，也不吃性能，视觉上反而更干净。
+  */
   .sheet{
     position:fixed;inset:0;z-index:50;
     background:rgba(74,53,39,.66);
@@ -215,6 +285,12 @@
     font-size:10px;letter-spacing:.16em;color:#b09377;
     text-align:center;margin-bottom:18px;
   }
+  /*
+    心情格：7 列 × 4 行 = 最近 28 天。
+    用 grid-template-columns:repeat(7,1fr) + 每格 aspect-ratio:1，
+    格子会自动保持正方，换屏幕宽度也不会变形。
+    今天那格换成实线描边（.todayc），其余是虚线，一眼能认出现在在哪。
+  */
   .grid{display:grid;grid-template-columns:repeat(7,1fr);gap:9px;}
   .cell{
     aspect-ratio:1;border-radius:9px;
@@ -223,6 +299,8 @@
   }
   .cell.todayc{border-style:solid;border-color:#4a3527;}
   .cell .dot{width:58%;height:58%;border-radius:50%;display:block;}
+  /* 三种情绪三个色：蓝灰=累，浅紫=委屈，橘=想被夸。
+     刻意都用了低饱和度的颜色，避免看起来像数据看板 */
   .dot.tired{background:#a9bccd;}
   .dot.wronged{background:#c8b2da;}
   .dot.praise{background:#f2b48d;}
@@ -273,6 +351,12 @@
     font-size:10px;line-height:1.85;color:#b09377;text-align:center;
   }
 
+  /*
+    两个断点的分工：
+      ≤420px  手机：内边距收紧、字号降 1-2px，保证一行不被拆得太碎
+      ≥820px  桌面：取消 min-height，页面回到自然高度
+               （不取消的话，宽屏下 stage 会被拉满整屏，中间空出一大片）
+  */
   @media(max-width:420px){
     body{padding:30px 18px;}
     .stage{min-height:calc(100vh - 60px);}
@@ -410,7 +494,37 @@
   </div>
 
 <script>
-/* ===== 话术库 ===== */
+/*
+  ============================================================
+  这个文件从上到下是六块，按顺序读就行：
+
+    1. 话术库 LINES          —— 30 句，三组
+    2. 时间与本地存储         —— keyOf / loadMood / saveMood / rememberMood
+    3. 心情页渲染             —— renderMood（28 格 + 一句总结）
+    4. 今日一句               —— initToday（用日期算一个"随机"索引）
+    5. 交互与逐字动画         —— reveal / pick / 换页
+    6. 存图                   —— canvas 绘制、断行算法、导出 PNG
+    7. 跨设备同步             —— 生成码 / 输入码 / 按日期合并
+
+  没有框架、没有构建。想改哪句话，直接改 LINES；想换配色，改 CSS 顶部那张色表。
+  ============================================================
+*/
+
+/* ===== 1. 话术库 ===== */
+/*
+  为什么是"先选情绪"再给话，而不是随机给一句？
+  因为安慰这件事最怕错位：一个人正委屈，你跟他说"你很棒"，会更像敷衍。
+  分流之后，每句话都能对着一种具体的处境写，才可能写得准。
+
+  tired   我累了   —— 承认消耗，不催他振作
+  wronged 有点委屈 —— 不评判对错，先站他这边
+  praise  想被夸   —— 夸具体的事，不夸"你是个好人"
+
+  写这类文案的三条自定规矩：
+    · 不编名人名言（假托别人说，是最廉价的一种）
+    · 不抄网络金句和歌词（有版权，也没有温度）
+    · 每句都要有一个具体的画面或动作，不写"加油""要开心"这种空话
+*/
 const LINES = {
   tired: [
     "今天你已经在很努力地撑着了，哪怕没有人看见。",
@@ -456,7 +570,13 @@ const quote = document.getElementById('quote');
 let tone = 'tired';
 let last = '';
 
-/* ===== 心情记录（只存在本机，不上传） ===== */
+/* ===== 2. 时间与本地存储 ===== */
+
+/*
+  两把 localStorage 的钥匙，都带版本号 v1。
+  以后数据结构要改，换个 key 名（v2）就行 —— 老数据还留在用户机器上，
+  不会因为格式对不上把新代码搞崩，也不用写迁移脚本。
+*/
 const MOOD_KEY = 'healing_mood_v1';
 const CODE_KEY = 'healing_code_v1';
 const moodEl = document.getElementById('mood');
@@ -475,17 +595,42 @@ const API_BASE = API_PARAM
 let SYNC_CODE = '';
 try { SYNC_CODE = localStorage.getItem(CODE_KEY) || ''; } catch (e) {}
 
+/*
+  ★ keyOf 只取"本地年月日"，这是刻意避开的第一个坑。
+
+  不要用 toISOString().slice(0,10)。toISOString 走的是 UTC：
+  东八区晚上 8 点之后，UTC 已经是第二天，用户明明是今晚来的，
+  记录却会被记到明天那一格。这种 bug 只在晚上出现，最难查。
+
+  getFullYear / getMonth / getDate 读的都是本地时区，不会错位。
+  getMonth() 从 0 开始，所以要 +1。
+*/
 function keyOf(d){
   return d.getFullYear() + '-' +
     String(d.getMonth() + 1).padStart(2, '0') + '-' +
     String(d.getDate()).padStart(2, '0');
 }
 
+/*
+  写 localStorage 全部包 try/catch，不是防御性编程洁癖：
+  微信内嵌浏览器、Safari 无痕模式下，localStorage 可能直接抛异常
+  （QuotaExceededError 或 SecurityError）。不包的话，一次点击就会
+  静默中断后面所有逻辑，页面看起来"点不动"，很难归因。
+*/
 function saveMood(obj){
   try { localStorage.setItem(MOOD_KEY, JSON.stringify(obj)); } catch (e) {}
 }
 
-/* 统一成 { 日期: {tone, at} }，兼容早期只存字符串的旧数据 */
+/*
+  loadMood 里做了一层"格式兼容"，是因为第一版只存了字符串：
+      {"2026-12-17": "tired"}
+  后来为了支持跨设备合并（要比谁更新），改成了带时间戳的对象：
+      {"2026-12-17": {"tone": "tired", "at": "2026-12-17T13:20:00Z"}}
+
+  如果直接按新格式读老数据，v.tone 是 undefined，那一天的圆点就会消失 ——
+  用户会觉得"我的记录被清掉了"。所以这里遇到字符串就转成对象，
+  老数据不用迁移也能继续显示。
+*/
 function loadMood(){
   let raw = {};
   try { raw = JSON.parse(localStorage.getItem(MOOD_KEY) || '{}') || {}; }
@@ -499,6 +644,17 @@ function loadMood(){
   return out;
 }
 
+/*
+  选完情绪就先落本地，再去（可选地）推云端 —— 顺序很重要。
+
+  先写本地、再推云端，是"本地优先"策略：
+  网络断了、后端挂了、用户在公司内网点了按钮，本地这一笔一定能存下来。
+  如果反过来先等云端成功再写本地，一次超时就让用户的选择白点了。
+
+  pushOne 没有 await：这是有意的。用户点完要立刻看到话术，
+  不该为了一个后台同步让动画卡住。失败了也无所谓，下次打开心情页
+  会自动做一次合并补传（见 pullAndMerge）。
+*/
 function rememberMood(t){
   const m = loadMood();
   const day = keyOf(new Date());
@@ -507,12 +663,22 @@ function rememberMood(t){
   if (API_BASE && SYNC_CODE) pushOne(SYNC_CODE, day, t);
 }
 
+/* ===== 3. 心情页渲染 ===== */
+/*
+  每次打开都整块重建（innerHTML = '' 然后重新 append），不做增量更新。
+
+  28 个格子，全量重建的代价可以忽略，但换来的是"状态永远和 localStorage 一致"。
+  增量更新在这种场景下只有坏处：得记住上次画了什么，
+  合并云端数据后还要算差集，很容易出现"页面上有、数据里没有"的鬼故事。
+*/
 function renderMood(){
   const data = loadMood();
   const grid = document.getElementById('moodgrid');
   const sum = document.getElementById('moodsum');
   grid.innerHTML = '';
 
+  /* 从"今天零点"往前倒推 28 天。
+     setHours(0,0,0,0) 把时分秒抹平，否则 23:59:59 减一天可能落到前天。 */
   const now = new Date();
   now.setHours(0, 0, 0, 0);
   const todayKey = keyOf(now);
@@ -532,6 +698,8 @@ function renderMood(){
     const t = rec ? rec.tone : '';
     const cell = document.createElement('div');
     cell.className = 'cell' + (k === todayKey ? ' todayc' : '');
+    /* hasOwnProperty 检查一下再记数：万一 localStorage 被改出了别的值，
+       不能让一个不认识的 tone 把统计搞乱 */
     if (t && Object.prototype.hasOwnProperty.call(tally, t)){
       count++;
       tally[t]++;
@@ -547,6 +715,11 @@ function renderMood(){
     return;
   }
 
+  /*
+    找出现最多的那一种情绪。三行 if 顺序比较，而不是 sort ——
+    数量相同时会偏向更"重"的情绪（累 > 委屈 > 被夸），
+    这是刻意定的优先级：宁可把语气放轻，也不要说重了。
+  */
   let top = 'tired';
   if (tally.wronged > tally[top]) top = 'wronged';
   if (tally.praise > tally[top]) top = 'praise';
@@ -559,7 +732,18 @@ function renderMood(){
   sum.textContent = maps[top];
 }
 
-/* 今日一句：按日期定，一天之内不变 */
+/* ===== 4. 今日一句 ===== */
+/*
+  "每天固定一句"这件事不需要后端，也不需要存东西：
+  拿日期字符串算一个哈希，用哈希取模当索引就行。同一天同一结果，第二天自然换。
+
+  这里用的是 FNV-1a：一个几行的字符串哈希，分布够均匀，
+  而且完全确定 —— 用户在手机和电脑上打开，看到的是同一句。
+
+  为什么不用 Math.random()？那样每次刷新都变，"今天的一句"就没有意义了。
+  Math.imul 是 JS 里做 32 位整数乘法的正确方式，
+  直接写 h * 16777619 会因为浮点精度丢低位。
+*/
 function initToday(){
   const all = LINES.tired.concat(LINES.wronged, LINES.praise);
   const k = keyOf(new Date());
@@ -573,6 +757,20 @@ function initToday(){
 }
 initToday();
 
+/* ===== 5. 交互与逐字动画 ===== */
+/*
+  把一个字拆成一个 span，靠 animation-delay 排队出现。
+  延迟 = 序号 * 22ms，一句话 20 个字大约 0.44 秒铺完，接近真人写字的速度。
+
+  两个细节：
+    · [...text] 用扩展运算符而不是 text.split('')，
+      因为表情符号（😊）在 JS 里是两个 UTF-16 码元，split 会把它拆成两个乱码
+    · 空格换成 \u00A0（不换行空格），否则 span 里的普通空格会被 HTML 折叠掉，
+      存图时也会丢
+
+  为什么不用"整段淡入"？因为整段出现像弹窗，逐字出现才像有人在慢慢写。
+  代价是要处理上面这两个坑。
+*/
 function reveal(text){
   quote.innerHTML = '';
   [...text].forEach((ch, i) => {
@@ -584,6 +782,13 @@ function reveal(text){
   });
 }
 
+/*
+  随机取一句，但避开上一句。
+  池子里有 10 句，纯随机有 10% 概率连着出同一句 —— 用户会以为按钮坏了。
+
+  加了 guard 上限 12 次：如果池子里只剩一句（或被改得很少），
+  死循环会卡住页面，所以循环要有出口。
+*/
 function pick(){
   const pool = LINES[tone];
   let t = pool[Math.floor(Math.random() * pool.length)];
@@ -598,6 +803,17 @@ function pick(){
   return t;
 }
 
+/*
+  这三行是 CSS 动画重播的标准写法，缺一行动画就不会重放：
+
+    remove('fade-in')      把类摘掉
+    void offsetWidth       强制浏览器立刻重排（读一次布局属性）
+    add('fade-in')         再加回去，动画就当是新挂上的
+
+  为什么需要中间那行？如果不强制重排，浏览器会把"摘掉 + 加回"合并成一次，
+  计算下来类的状态没变，动画不会重新触发。
+  void 只是为了表达"我故意忽略返回值"，让读代码的人知道不是漏写了。
+*/
 document.querySelectorAll('.choice').forEach(btn => {
   btn.addEventListener('click', () => {
     tone = btn.dataset.tone;
@@ -622,13 +838,30 @@ document.getElementById('back').addEventListener('click', () => {
   ask.classList.add('fade-in');
 });
 
-/* ===== 生成 3:4 手绘卡片 ===== */
+/* ===== 6. 存图（canvas 绘制） ===== */
+/*
+  为什么不用 html2canvas 这类库？
+  一是这个页面结构简单，自己画反而更可控；二是这类库会把你页面上的字体、
+  阴影、滤镜全"猜"一遍，经常出现导出的图和屏幕上不一样。
+  自己画的好处是：存出来的图长什么样，代码里写得清清楚楚。
+
+  尺寸固定 900×1200（3:4）。这个比例是微信朋友圈、小红书都吃得开的竖版比例。
+*/
 const sheet = document.getElementById('sheet');
 const shot = document.getElementById('shot');
 const tipEl = document.getElementById('sheettip');
 const dlEl = document.getElementById('download');
+/* 触屏设备没法"右键另存为"，只能长按，所以提示文案和按钮要分两套 */
 const isTouch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
 
+/*
+  圆角矩形要手写路径，是因为 ctx.roundRect 比较新
+  （Safari 16 才有），旧一点的手机会直接报错，整个存图功能就废了。
+  手写四个 quadraticCurveTo，兼容所有支持 canvas 的浏览器。
+
+  quadraticCurveTo(控制点x, 控制点y, 终点x, 终点y) —— 一个二次贝塞尔，
+  画出来就是自然的圆角，比 arcTo 好理解。
+*/
 function roundRectPath(ctx, x, y, w, h, r){
   ctx.beginPath();
   ctx.moveTo(x + r, y);
@@ -643,6 +876,14 @@ function roundRectPath(ctx, x, y, w, h, r){
   ctx.closePath();
 }
 
+/*
+  画小太阳。八条光芒按 i * PI/4 均分一圈，但整体加了 0.08 弧度的偏移 ——
+  完全对齐会显得像是软件画的，偏一点点才有手绘的随意感。
+
+  ctx.save() / ctx.restore() 成对出现，是为了不把这里改过的
+  lineWidth、fillStyle 漏到后面的绘制里。canvas 的上下文是全局共享的，
+  忘了 restore，后面画正文字体会莫名其妙变粗。
+*/
 function drawSun(ctx, cx, cy, r){
   ctx.save();
   ctx.strokeStyle = '#4a3527';
@@ -669,7 +910,39 @@ function drawSun(ctx, cx, cy, r){
   ctx.restore();
 }
 
-/* 断行：优先在标点后断，并挑一个不会出现孤字行的字号 */
+/*
+  ============ 断行算法（这块是存图里唯一有点技术含量的部分）============
+
+  问题：一句话要画在 740px 宽的卡片上，字号又不能太小，
+  所以必须折行。但"随便折"会折出很难看的结果，比如：
+      "你没有做错什么，你只是遇上了一回不讲"
+      "道理。"
+  最后一行只剩两个字，视觉上像被截断了。
+
+  这个算法分三层，从粗到细：
+
+  第一层 splitSegs —— 先按标点切成"语义块"
+      句子里每个逗号、句号、问号后面都是一个天然的断点。
+      切完之后，"你没有做错什么，" 和 "你只是遇上了一回不讲道理。"
+      就是两个独立的块，能整块放就整块放。
+
+  第二层 wrapSegs —— 能整块放就放，放不下再折
+      这里对"太长的那一块"先尝试按字均分：算出一共需要几行，
+      再把字平均分给每一行。均分不会出现孤行，因为每行长度几乎一样。
+      万一均分后某一行还是超宽（中文字宽不均，标点会窄一点），
+      就退回最朴素的贪心折行，保证至少不会画出界。
+
+  第三层 layoutText —— 挑字号
+      从 68px（长句 62px）开始，每次减 2px，直到满足两个条件：
+        · 没有一行少于 3 个字（避免孤字行）
+        · 总行数不超过 4（超过就说明字太大）
+      取第一个满足条件的字号。最大 68、最小 44，
+      44 以下就看不清了，宁可多一行。
+
+  这套规则是两次返工换来的：第一版按标点贪心，出现"性，"单独成行；
+  第二版收紧成每行至少 3 字，又出现"道理。"这种两字尾行。
+  现在是"标点优先 + 均分兜底 + 字号自适应"，30 句都验过。
+*/
 function splitSegs(text){
   const marks = '，。！？；：、…';
   const segs = [];
@@ -686,6 +959,11 @@ function wrapSegs(ctx, segs, maxW){
   const lines = [];
   let cur = '';
 
+  /*
+    注意 measureText 用的字体必须是当前字号下的字体。
+    所以每次换字号，都要重设 ctx.font —— 见 layoutText 里的那行，
+    少设一次，量出来的宽度就是错的，断行会整体跑偏。
+  */
   segs.forEach(function (seg){
     if (ctx.measureText(cur + seg).width <= maxW){
       cur += seg;
@@ -697,22 +975,29 @@ function wrapSegs(ctx, segs, maxW){
       return;
     }
 
-    /* 太长的一段：先试着按字均分，避免最后一行只剩两三个字 */
+    /* 太长的一段：先试着按字均分，避免最后一行只剩两三个字。
+       need = 这段文字总共需要几行；per = 每行平均几个字。 */
     const chars = Array.from(seg);
     const need = Math.max(1, Math.ceil(ctx.measureText(seg).width / maxW));
     const per = Math.ceil(chars.length / need);
     const chunks = [];
     let fits = per > 0;
+    /* +0.5 是给测量误差留的余量，不然后半像素的误差会让整块被判成"放不下" */
     for (let i = 0; i < chars.length && fits; i += per){
       const chunk = chars.slice(i, i + per).join('');
       if (ctx.measureText(chunk).width > maxW + 0.5) fits = false;
       else chunks.push(chunk);
     }
+    /* 三个条件都满足才采纳均分结果，否则往下走贪心：
+       fits     每块都没超宽
+       ===need  切出来的行数正好是需要的行数
+       >=3      最后一行至少 3 个字（否则均分了也还是孤行） */
     if (fits && chunks.length === need && chunks[chunks.length - 1].length >= 3){
       chunks.forEach(function (c){ lines.push(c); });
       return;
     }
 
+    /* 兜底：逐字贪心，填满一行就换行。一定不会超宽，但可能出现短尾行 */
     let piece = '';
     for (const ch of seg){
       if (ctx.measureText(piece + ch).width > maxW && piece){
@@ -729,10 +1014,16 @@ function wrapSegs(ctx, segs, maxW){
   return lines;
 }
 
+/*
+  从 startSize 往下试字号，取第一个"没有孤行、行数≤4"的。
+  chosen 每轮都覆盖，所以就算一路都不满足，返回的也是最小字号那一版 ——
+  有结果总比没结果好，宁可挤一点也不能画不出来。
+*/
 function layoutText(ctx, text, maxW, startSize){
   const segs = splitSegs(text);
   let chosen = null;
   for (let size = startSize; size >= 44; size -= 2){
+    /* 每次换字号都要重设字体，否则 measureText 量的是上一个字号的宽度 */
     ctx.font = size + 'px "Ma Shan Zheng","Kaiti SC","STKaiti",serif';
     const lines = wrapSegs(ctx, segs, maxW);
     chosen = { size: size, lines: lines };
@@ -742,12 +1033,29 @@ function layoutText(ctx, text, maxW, startSize){
   return chosen;
 }
 
+/*
+  buildCard 是异步的，因为第一步要等字体。
+
+  ★ 这是存图里最容易踩的坑：canvas 不会"等字体加载完"。
+  页面上的文字用手写体显示，是因为 CSS 已经生效；但 canvas 是另一套绘制系统，
+  它拿到的字体如果还没下载完，就会静默地用宋体画 —— 你看到的是手绘卡片，
+  存下来变成一张宋体字。而且不报错，特别难发现。
+
+  document.fonts.load(字体描述, 要用到的文字) 会确保这几个字所属的字体分片
+  都下载完。第二个参数必须传具体文字，不能只传字号：
+  中文字体是按 unicode-range 切成几十个分片的，不告诉它你要哪些字，
+  它不知道该下哪一片。
+
+  外面包 try/catch 是因为字体服务挂了也不该让存图彻底失败，
+  退成宋体总比点不动好。
+*/
 async function buildCard(text){
   const W = 900, H = 1200;
   const cv = document.createElement('canvas');
   cv.width = W;
   cv.height = H;
   const ctx = cv.getContext('2d');
+  /* 长句用 62 起步，短句用 68，短句字大一点更有"手写便签"的感觉 */
   const startSize = text.length > 26 ? 62 : 68;
 
   /* 先把这句话用到的字加载齐，避免存出来变宋体 */
@@ -756,7 +1064,10 @@ async function buildCard(text){
     await document.fonts.load('30px "Ma Shan Zheng"', text);
   } catch (e) {}
 
-  /* 纸底 + 纸纹 */
+  /* 纸底 + 纸纹：
+     1500 个 1px 的半透明小点是随机撒的。随机撒而不是排列，
+     是为了避免出现规则纹理 —— 眼睛很容易识破规律，一识破就不像纸了。
+     1500 这个是试出来的：再少显脏，再多变灰。 */
   ctx.fillStyle = '#fdf7ec';
   ctx.fillRect(0, 0, W, H);
   for (let i = 0; i < 1500; i++){
@@ -766,7 +1077,9 @@ async function buildCard(text){
     ctx.fill();
   }
 
-  /* 手绘虚线框 */
+  /* 手绘虚线框：setLineDash([10, 9]) 是实线 10px、空 9px。
+     虚实长度接近时才像铅笔画的虚线；如果是 [2,2] 那种均匀点线，
+     会像 UI 里的分割线。 */
   ctx.save();
   ctx.strokeStyle = 'rgba(74,53,39,.22)';
   ctx.lineWidth = 2.5;
@@ -777,13 +1090,16 @@ async function buildCard(text){
 
   drawSun(ctx, 128, 152, 30);
 
-  /* 正文 */
+  /* 正文：
+     textBaseline='middle' + 手动算起始 y，是为了让整块文字在垂直方向居中。
+     startY 的算法：先取画布中线偏上 30px 作为块中心，
+     再减去半块高度，最后加上半行高 —— 因为 middle 基线对齐的是行的中间。 */
   ctx.fillStyle = '#4a3527';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   const layout = layoutText(ctx, text, W - 160, startSize);
   const lines = layout.lines;
-  const lh = layout.size * 1.78;
+  const lh = layout.size * 1.78;          /* 行高 1.78 倍，手写体需要更松的行距 */
   const blockH = lines.length * lh;
   const startY = (H / 2 - 30) - blockH / 2 + lh / 2;
   lines.forEach((ln, i) => ctx.fillText(ln, W / 2, startY + i * lh));
@@ -806,6 +1122,23 @@ async function buildCard(text){
   return cv;
 }
 
+/*
+  存图按钮的处理函数，几个要点：
+
+  1) 按钮立刻置灰并改成"正在写…"
+     canvas 绘制 + 字体加载可能要几百毫秒，不给反馈用户会连点三次。
+
+  2) textContent 里可能有 \u00A0（前面 reveal 换的空格），
+     绘制前要换回普通空格，否则画出来会有奇怪的空档。
+
+  3) 用 toBlob 而不是 toDataURL
+     toDataURL 会给一个几百 KB 的 base64 字符串，占内存也慢；
+     toBlob 返回二进制块，配合 createObjectURL 直接把图给 <img> 用。
+
+  4) 每次生成新图前 revokeObjectURL 掉上一张
+     不释放的话，每次点保存都会在内存里留一份 900×1200 的位图，
+     连点十几下手机就卡了。这是 blob URL 最常见的泄漏点。
+*/
 document.getElementById('save').addEventListener('click', async () => {
   const text = (document.getElementById('quote').textContent || '').replace(/\u00A0/g, ' ').trim();
   if (!text) return;
@@ -822,6 +1155,7 @@ document.getElementById('save').addEventListener('click', async () => {
       if (shot.dataset.url) URL.revokeObjectURL(shot.dataset.url);
       const url = URL.createObjectURL(blob);
       shot.src = url;
+      /* 记住这个 url，下回生成新图时才能把它释放掉（dataset 里存东西不会影响渲染） */
       shot.dataset.url = url;
       dlEl.href = url;
       tipEl.textContent = isTouch ? '长按图片保存到相册' : '点下面保存，或右键图片另存为';
@@ -864,7 +1198,23 @@ document.getElementById('closemood').addEventListener('click', () => {
   ask.classList.add('fade-in');
 });
 
-/* ===== 跨设备同步 ===== */
+/* ===== 7. 跨设备同步 ===== */
+/*
+  整体策略叫"本地优先 + 按日期合并"：
+
+    · 记录永远先写 localStorage，云端是副本，不是主库
+    · 每次打开心情页，如果已经绑了码，就做一次 pullAndMerge
+    · 合并规则按"日期"这个粒度走：同一天两台设备都记了，比 at 时间戳，晚的赢
+
+  为什么不做"整份存档覆盖"？因为那样会丢数据：
+  手机记了 12-17 累，电脑记了 12-18 委屈，谁后同步谁就把对方抹掉了。
+  按天合并，两边的记录都能留下。
+
+  为什么用同步码而不是登录？
+  登录要手机号、要验证码、要处理注销，用户还得先付一次成本才能看到一句话。
+  同步码就是游戏存档密码：一串字符就是全部凭证，服务器只存"哪天+哪种心情"。
+  代价是丢了就找不回 —— 这个取舍在 README 里写明了。
+*/
 const syncSheet = document.getElementById('syncsheet');
 const syncText = document.getElementById('synctext');
 const codeBox = document.getElementById('synccodebox');
@@ -873,12 +1223,21 @@ const codeInput = document.getElementById('codeinput');
 const btnNewCode = document.getElementById('newcode');
 const btnApplyCode = document.getElementById('applycode');
 
+/*
+  三个请求函数都做了"失败不抛"或"失败抛出但由调用方提示"的分工：
+
+    apiNewCode  失败会抛 —— 拿不到码必须让用户知道，不能假装成功
+    pushOne     失败只吞掉 —— 后台补传，用户没必要看到"同步失败"
+    pullAndMerge 失败会抛 —— 用户主动点了"用这个码"，得告诉他码不对
+*/
 async function apiNewCode(){
   const res = await fetch(API_BASE + '/api/code', { method: 'POST' });
   if (!res.ok) throw new Error('HTTP ' + res.status);
   return (await res.json()).code;
 }
 
+/* encodeURIComponent 不能省：码里虽然只有字母数字和连字符，
+   但万一以后码的格式变了（比如带斜杠），不转义就会把 URL 拆坏 */
 async function pushOne(code, day, tone){
   try {
     await fetch(API_BASE + '/api/moods/' + encodeURIComponent(code), {
@@ -889,7 +1248,16 @@ async function pushOne(code, day, tone){
   } catch (e) {}
 }
 
-/* 拉云端、按日期合并、把本地独有的推上去 */
+/*
+  合并的核心：三天情况分别处理
+
+    两边都有   → 比 at，谁晚用谁（用户在 A 设备改过的，不该被 B 的旧值覆盖）
+    只有本地   → 留下，并记进 toPush（说明云端还没有，等下补传）
+    只有云端   → 直接用（这就是"换设备后看到记录"的来源）
+
+  keys 用一个普通对象当集合，是因为这里只需要"去重"，
+  用 Set 也行，但对象在 JSON 时代更顺手。
+*/
 async function pullAndMerge(code){
   const res = await fetch(API_BASE + '/api/moods/' + encodeURIComponent(code));
   if (!res.ok) throw new Error('HTTP ' + res.status);
@@ -906,6 +1274,7 @@ async function pullAndMerge(code){
     const l = local[k];
     const r = remote[k];
     if (l && r){
+      /* 字符串比较 ISO 时间戳是可行的：格式固定、长度一致，字典序就等于时间序 */
       merged[k] = (l.at || '') >= (r.at || '') ? l : { tone: r.tone, at: r.at };
     } else if (l){
       merged[k] = l;
@@ -916,6 +1285,9 @@ async function pullAndMerge(code){
   });
 
   saveMood(merged);
+  /* 串行 await 而不是 Promise.all：一天的记录一次请求，
+     并发发出去反而可能撞上后端限流（每分钟 120 次），
+     而且这里通常只有几条，快不了多少 */
   for (let i = 0; i < toPush.length; i++){
     await pushOne(code, toPush[i], merged[toPush[i]].tone);
   }

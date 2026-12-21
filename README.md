@@ -73,10 +73,27 @@ healing-warm.html?api=https://api.your-domain.com
 ```
 healing-warm.html        页面本体，单文件，CSS/JS 全内联
 docs/screenshots/        README 里的图
+docs/learning/           九篇学习笔记（讲为什么这么写，不是讲语法）
 scripts/screenshots.py   重新生成上面那些图
 server/                  同步后端（FastAPI + SQLite）
 tests/e2e/               端到端测试
 ```
+
+## 想读代码，从这里开始
+
+代码里每一处不显然的地方都写了中文注释。如果你想顺着看一遍，`docs/learning/` 里有九篇笔记，**讲的是"为什么这么写"，不是"这里写了什么"**：
+
+| 篇 | 讲什么 |
+|---|---|
+| [01 单文件页面怎么组织](docs/learning/01-单文件页面怎么组织.md) | 1300 行的 HTML 靠什么不混乱 |
+| [02 手绘风是怎么画出来的](docs/learning/02-手绘风是怎么画出来的.md) | 硬阴影、微旋转、双层纸纹 |
+| [03 canvas 存图与断行算法](docs/learning/03-canvas存图与断行算法.md) | 一个能复用的中文断行算法 |
+| [04 本地优先与跨设备合并](docs/learning/04-本地优先与跨设备合并.md) | 时区坑、离线可用、冲突怎么裁决 |
+| [05 FastAPI 的五个端点](docs/learning/05-FastAPI的五个端点.md) | 为什么用 PUT、校验放哪、CORS |
+| [06 SQLite 两张表与幂等写入](docs/learning/06-SQLite两张表与幂等写入.md) | 主键为什么是 (user_id, day) |
+| [07 pytest 夹具与测试隔离](docs/learning/07-pytest夹具与测试隔离.md) | 测试为什么会互相污染 |
+| [08 Playwright 端到端与等待策略](docs/learning/08-Playwright端到端与等待策略.md) | E2E 为什么不稳，怎么稳 |
+| [09 部署与工程取舍](docs/learning/09-部署与工程取舍.md) | 所有"没做"的理由 |
 
 ## 几个刻意的取舍
 
