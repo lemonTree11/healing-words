@@ -1,0 +1,106 @@
+# 留一句给你
+
+一个手绘风格的小页面：选一种心情，收下一句写给你自己的话，可以存成图带走。
+
+不是为了增长做的。它解决的是一个很具体的时刻——晚上很累、又说不清累在哪，想有人对自己说句像样的话。所以它不催你注册、不弹窗、不要手机号，进来就是一句话。
+
+<p align="center">
+  <img src="docs/screenshots/01-home.png" width="200" alt="选一种心情">
+  <img src="docs/screenshots/02-answer.png" width="200" alt="收下一句话">
+  <img src="docs/screenshots/03-card.png" width="170" alt="存下来的卡片">
+  <img src="docs/screenshots/04-mood.png" width="200" alt="心情记录">
+</p>
+
+## 有什么
+
+- **三种心情分流**：我累了 / 有点委屈 / 想被夸一句，每种 10 句，共 30 句。话术是人写的，没有名人名言，没有网络金句。
+- **逐字出现**：像有人慢慢写下来，不是整块弹出来。
+- **存成图**：3:4 竖版卡片（900×1200），米色纸底、手绘虚线框、手写体，末尾落款「一个陌生人」。手机长按保存，桌面点按钮下载。
+- **今天的一句**：按日期挑一句，一天之内不变。不想选的时候也有东西可看。
+- **这些天，你来过**：最近 28 天的心情格子，颜色区分情绪，底部按出现最多的那种生成一句总结。
+- **同步码**：生成一串 8 位码，在另一台设备输入，记录就跟过去。不用注册，不收集手机号。
+
+## 怎么跑
+
+页面是单个 HTML 文件，双击就能打开，没有任何构建步骤。
+
+```powershell
+start healing-warm.html
+```
+
+同步功能需要后端，不用的话可以跳过。
+
+```powershell
+cd server
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m uvicorn main:app --port 8010
+```
+
+页面在本地打开时会自动连 `127.0.0.1:8010`。想让它连别的地址，链接后面加 `?api=`：
+
+```
+healing-warm.html?api=https://api.your-domain.com
+```
+
+部署到线上也是同一条路子——不用改代码，换个链接参数就行。后端必须和页面一样是 https，否则浏览器会拦掉请求。
+
+## 测试
+
+23 个用例：后端 12 个接口测试，页面 11 个端到端测试（选情绪、话术渲染、文字不溢出卡片、存图尺寸、心情格、跨设备同步、错码拒绝、刷新后记录还在）。
+
+```powershell
+# 一次性装好测试依赖
+.\server\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
+
+# 后端接口
+.\server\.venv\Scripts\python.exe -m pytest server/test_api.py -q
+
+# 页面（会自己起一个临时后端和静态服务器，不碰你正在跑的服务）
+.\server\.venv\Scripts\python.exe -m pytest tests/e2e -q
+```
+
+端到端测试用本机 Chrome，不下载额外浏览器。跑一次约 100 秒。
+
+截图也能重新生成：
+
+```powershell
+.\server\.venv\Scripts\python.exe scripts/screenshots.py
+```
+
+## 目录
+
+```
+healing-warm.html        页面本体，单文件，CSS/JS 全内联
+docs/screenshots/        README 里的图
+scripts/screenshots.py   重新生成上面那些图
+server/                  同步后端（FastAPI + SQLite）
+tests/e2e/               端到端测试
+```
+
+## 几个刻意的取舍
+
+**同步码，不做登录。** 登录要验证码、要存手机号、要处理注销，还会让人先付出一次成本才能拿到一句话。同步码是游戏存档密码的思路：一串码就是全部凭证，服务器只存「哪天 + 哪种情绪」，不存任何文字。
+
+**不做留言墙。** 一旦有用户内容，就要做审核、举报、留存日志，是另一个量级的责任。现在没有 UGC，也就没有这些义务。
+
+**不做情绪分析报告。** 那些图看起来很像轻度医疗建议，一旦话术说得像诊断，责任就变了。所以只给格子和一句总结，不做趋势判断。
+
+**存图只给图片，不挂二维码和链接。** 卡片本身是完整的，不需要被拉回某个页面才算有用。
+
+## 已知限制
+
+- **同步码丢了就找不回**。没有邮箱绑定，也就没有找回机制。这是不收集信息的代价。
+- **限流是单进程内存版**，只能挡随手枚举。多实例部署要挪到网关层。
+- **手写体依赖 CDN**。字体拉不到时会退成楷体/宋体，页面还能用，但没那么好看。
+- **没做数据导出**。现在只能清空，不能带走。
+
+## 后面可以做的
+
+- 给同步和存图补上 Playwright 用例的 CI（GitHub Actions）
+- 云端的码支持"合并去重"以外的冲突提示
+- 卡片支持换纸色
+
+---
+
+话术都写在 `healing-warm.html` 的 `LINES` 里，改几句不用动别的地方。

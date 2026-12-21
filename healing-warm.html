@@ -461,10 +461,16 @@ const MOOD_KEY = 'healing_mood_v1';
 const CODE_KEY = 'healing_code_v1';
 const moodEl = document.getElementById('mood');
 
-/* 后端地址：本地调试自动连 8010，线上部署后把下面那个空字符串换成你的地址 */
-const API_BASE = (location.hostname === 'localhost' || location.hostname === '127.0.0.1')
-  ? 'http://127.0.0.1:8010'
-  : '';
+/* 后端地址，按这个顺序取：
+   1. 链接带 ?api=https://...  → 用它（部署后不用改代码，换个链接就是换个后端）
+   2. 本地打开（localhost）    → 连本机 8010
+   3. 其余（线上）             → 空，同步入口降级成“只存这台设备” */
+const API_PARAM = new URLSearchParams(location.search).get('api');
+const API_BASE = API_PARAM
+  ? API_PARAM.trim().replace(/\/+$/, '')
+  : ((location.hostname === 'localhost' || location.hostname === '127.0.0.1')
+      ? 'http://127.0.0.1:8010'
+      : '');
 
 let SYNC_CODE = '';
 try { SYNC_CODE = localStorage.getItem(CODE_KEY) || ''; } catch (e) {}
@@ -690,6 +696,23 @@ function wrapSegs(ctx, segs, maxW){
       cur = seg;
       return;
     }
+
+    /* 太长的一段：先试着按字均分，避免最后一行只剩两三个字 */
+    const chars = Array.from(seg);
+    const need = Math.max(1, Math.ceil(ctx.measureText(seg).width / maxW));
+    const per = Math.ceil(chars.length / need);
+    const chunks = [];
+    let fits = per > 0;
+    for (let i = 0; i < chars.length && fits; i += per){
+      const chunk = chars.slice(i, i + per).join('');
+      if (ctx.measureText(chunk).width > maxW + 0.5) fits = false;
+      else chunks.push(chunk);
+    }
+    if (fits && chunks.length === need && chunks[chunks.length - 1].length >= 3){
+      chunks.forEach(function (c){ lines.push(c); });
+      return;
+    }
+
     let piece = '';
     for (const ch of seg){
       if (ctx.measureText(piece + ch).width > maxW && piece){
