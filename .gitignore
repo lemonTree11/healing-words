@@ -10,6 +10,9 @@ __pycache__/
 *.db-shm
 data/
 
+# 部署时的域名配置（模板是 server/.env.example，真文件不进仓库）
+.env
+
 # IDE
 .idea/
 

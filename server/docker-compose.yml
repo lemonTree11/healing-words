@@ -3,24 +3,46 @@ services:
     build: .
     restart: unless-stopped
     environment:
+      # 数据落在宿主机 ./data/heal.db（这个目录在 .gitignore 里，不会被提交）
       DB_PATH: /data/heal.db
-      # 只允许你自己的页面跨域访问，换成实际域名
-      ALLOW_ORIGINS: "https://vcnij0rm70n7.doubao.link"
+      # 同域部署时请求根本不跨域，这个白名单其实用不上；
+      # 但留一个具体域名而不是 *，万一以后页面挪到别的域名，改一行就能用。
+      ALLOW_ORIGINS: "https://${SITE_DOMAIN:-localhost}"
     volumes:
       - ./data:/data
     expose:
       - "8000"
+    # 用 /health 判断"真的能响应"，而不是"端口通着"
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3).status == 200 else 1)
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
 
   caddy:
     image: caddy:2
     restart: unless-stopped
     depends_on:
       - api
+    environment:
+      SITE_DOMAIN: ${SITE_DOMAIN:-localhost}
     ports:
+      # 80 留着给 ACME 的 http-01 挑战和自动跳转 https
       - "80:80"
       - "443:443"
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      # 只挂这三个页面文件，不把整个仓库（含 server/main.py、测试、笔记）挂进网站根目录。
+      # 主页面挂成 index.html：访问 https://域名/ 就是它。
+      - ../healing-warm.html:/srv/site/index.html:ro
+      - ../healing-warm.html:/srv/site/healing-warm.html:ro
+      - ../healing-minimal.html:/srv/site/healing-minimal.html:ro
+      - ../healing-dreamy.html:/srv/site/healing-dreamy.html:ro
       - caddy_data:/data
       - caddy_config:/config
 

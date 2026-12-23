@@ -1,5 +1,41 @@
-# 换成你自己的域名后再启动
-api.example.com {
+# 同域部署：页面和接口共用一个域名。
+#
+#   浏览器 → https://你的域名/          → 静态页面（/srv/site/index.html）
+#   浏览器 → https://你的域名/api/...   → 转给 FastAPI（容器名 api，端口 8000）
+#
+# 为什么同域比"页面一个域名 + 接口一个域名"省事：
+#   1. 没有跨域。浏览器根本不认为这是跨域请求，CORS 配错也不会有事。
+#   2. 没有混合内容。页面是 https、接口也是同一个 https，浏览器不会拦。
+#   3. 页面里的 API_BASE 直接用 location.origin 就对，链接后面不用挂 ?api=。
+#
+# 域名从环境变量 SITE_DOMAIN 取（docker-compose 会给），
+# 所以换域名只改 .env，不动这个文件。没设置时退回 localhost，方便本地试。
+
+{$SITE_DOMAIN:localhost} {
 	encode gzip
-	reverse_proxy api:8000
+
+	# /api/* 全部转给后端。Caddy 会自动补 X-Forwarded-For，
+	# 后端的限流靠这个头拿真实 IP（见 main.py 的 client_ip）。
+	handle /api/* {
+		reverse_proxy api:8000
+	}
+
+	# 健康检查也留给后端，方便从外面 curl 一下确认"服务真的活着"
+	handle /health {
+		reverse_proxy api:8000
+	}
+
+	# 其余都当静态文件。找不到的路径回落到首页 ——
+	# 这个页面只有一个入口，用户手抖打错路径时给回首页比给 404 友好。
+	handle {
+		root * /srv/site
+		try_files {path} /index.html
+		file_server
+	}
+
+	# 这个项目不追踪用户，也就没有理由把 referrer 带给下游
+	header {
+		Referrer-Policy no-referrer
+		X-Content-Type-Options nosniff
+	}
 }

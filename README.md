@@ -1,5 +1,7 @@
 # 留一句给你
 
+[![tests](https://github.com/lemonTree11/healing-words/actions/workflows/test.yml/badge.svg)](https://github.com/lemonTree11/healing-words/actions/workflows/test.yml)
+
 一个手绘风格的小页面：选一种心情，收下一句写给你自己的话，可以存成图带走。
 
 不是为了增长做的。它解决的是一个很具体的时刻——晚上很累、又说不清累在哪，想有人对自己说句像样的话。所以它不催你注册、不弹窗、不要手机号，进来就是一句话。
@@ -43,7 +45,15 @@ python -m venv .venv
 healing-warm.html?api=https://api.your-domain.com
 ```
 
-部署到线上也是同一条路子——不用改代码，换个链接参数就行。后端必须和页面一样是 https，否则浏览器会拦掉请求。
+**线上推荐同域部署**：页面和接口挂同一个域名，Caddy 把 `/api/*` 转给后端。这样链接后面不用挂参数，也不会有跨域和混合内容两个坑。配置已经写好了，在 `server/`：
+
+```powershell
+cd server
+copy .env.example .env      # 把 SITE_DOMAIN 改成你的域名
+docker compose up -d
+```
+
+细节（域名解析、证书、备份、换域名）在 [`server/README.md`](server/README.md)。
 
 ## 测试
 
@@ -62,6 +72,8 @@ healing-warm.html?api=https://api.your-domain.com
 
 端到端测试用本机 Chrome，不下载额外浏览器。跑一次约 100 秒。
 
+这两组测试在每次 push 到 main 时都会自动跑一遍：`.github/workflows/test.yml`，Python 3.12 和 3.13 各跑一次（3.12 是线上 Docker 用的版本，3.13 是本地开发用的），失败时报告作为 artifact 留七天。徽章就是它。
+
 截图也能重新生成：
 
 ```powershell
@@ -75,8 +87,9 @@ healing-warm.html        页面本体，单文件，CSS/JS 全内联
 docs/screenshots/        README 里的图
 docs/learning/           九篇学习笔记（讲为什么这么写，不是讲语法）
 scripts/screenshots.py   重新生成上面那些图
-server/                  同步后端（FastAPI + SQLite）
+server/                  同步后端（FastAPI + SQLite），同域部署的 Caddy 配置也在这里
 tests/e2e/               端到端测试
+.github/workflows/       改完自动跑测试
 ```
 
 ## 想读代码，从这里开始
@@ -114,9 +127,9 @@ tests/e2e/               端到端测试
 
 ## 后面可以做的
 
-- 给同步和存图补上 Playwright 用例的 CI（GitHub Actions）
 - 云端的码支持"合并去重"以外的冲突提示
 - 卡片支持换纸色
+- 数据导出（现在只能清空，不能带走）
 
 ---
 

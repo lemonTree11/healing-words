@@ -1,0 +1,85 @@
+name: tests
+
+# 什么时候跑：
+#   push 到 main（防止自己把 main 改坏）
+#   任何 PR（如果以后有人提 PR，这一步能挡住"测试没跑就合"）
+#   手动触发（修完 CI 想立刻验证一遍，不用等下一次提交）
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+# 同一条分支连推几次时，取消还在跑的那个旧任务 ——
+# 省 runner 时间，也避免"旧提交的失败"把新提交的状态盖掉
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: py${{ matrix.python }} · ${{ github.ref_name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    strategy:
+      # 一个版本挂了不要取消另一个 —— 两个版本的结果都要看到
+      fail-fast: false
+      matrix:
+        # 3.12 是 Dockerfile 里线上跑的那个版本，3.13 是本地开发用的。
+        # 两边都测，才不会出现"我这儿好好的，服务器上炸了"
+        python: ["3.12", "3.13"]
+
+    env:
+      # 日志不缓冲，失败时能看到挂在哪一步，而不是等到进程退出才刷出来
+      PYTHONUNBUFFERED: "1"
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+          cache-dependency-path: |
+            server/requirements.txt
+            requirements-dev.txt
+
+      # 故意把虚拟环境建在 server/.venv ——
+      # tests/e2e/conftest.py 就是按这个路径去找解释器来起 uvicorn 的。
+      # 换句话说：CI 用的目录结构和 README 里教你的完全一样，
+      # 本地能跑通，这里就能跑通。
+      - name: 建虚拟环境
+        run: python -m venv server/.venv
+
+      - name: 装依赖
+        run: |
+          server/.venv/bin/python -m pip install --upgrade pip
+          server/.venv/bin/python -m pip install -r requirements-dev.txt
+
+      # --with-deps 会把 chromium 需要的系统库一并装上（缺了会报
+      # "libnss3.so: cannot open shared object file"，很难一眼看出原因）。
+      # conftest 优先用系统 Chrome，跑不通才退回 chromium，所以这台机器上没有 Chrome 也能测。
+      - name: 装 chromium
+        run: server/.venv/bin/python -m playwright install --with-deps chromium
+
+      - name: 接口测试（12 个）
+        run: server/.venv/bin/python -m pytest server/test_api.py -q
+
+      # e2e 会自己起一个临时后端 + 临时静态服务器，不碰仓库里的数据。
+      # 一次约 30-60 秒：11 个用例，每个都开一个全新的浏览器上下文。
+      - name: 端到端测试（11 个）
+        run: server/.venv/bin/python -m pytest tests/e2e -q --junitxml=reports/e2e-py${{ matrix.python }}.xml
+
+      # 失败时最有用的东西就是逐条的耗时和报错，界面上只显示最后几行
+      - name: 保存测试报告
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pytest-report-py${{ matrix.python }}
+          path: reports/
+          if-no-files-found: ignore
+          retention-days: 7

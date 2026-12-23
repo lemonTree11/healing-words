@@ -19,7 +19,9 @@ server/test_api.py       接口测试，12 个用例
 tests/e2e/               端到端测试，11 个用例
 ```
 
-没有构建工具、没有 npm、没有 Docker、没有框架全家桶。这不是偷懒，是刻意的：**让每一行都能被看懂**。你 clone 下来，装个 Python 就能跑。
+没有构建工具、没有 npm、没有框架全家桶。这不是偷懒，是刻意的：**让每一行都能被看懂**。你 clone 下来，装个 Python 就能跑。
+
+（`server/` 里另有 Dockerfile 和 docker-compose，那是**部署**用的，不是开发用的：本地开发按 README 装个 venv 就行，不需要 Docker。）
 
 如果你只有半小时，按这个顺序看：
 

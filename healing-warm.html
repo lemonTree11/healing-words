@@ -584,13 +584,24 @@ const moodEl = document.getElementById('mood');
 /* 后端地址，按这个顺序取：
    1. 链接带 ?api=https://...  → 用它（部署后不用改代码，换个链接就是换个后端）
    2. 本地打开（localhost）    → 连本机 8010
-   3. 其余（线上）             → 空，同步入口降级成“只存这台设备” */
+   3. 线上 http(s) 打开        → 用本站源（页面和 /api 同一域名时，默认就是对的）
+   4. file:// 双击打开         → 空，同步入口降级成“只存这台设备”
+
+   第 3 条是给"同域反代"准备的：Caddy 把 /api/* 转给后端，
+   页面自己就挂在同一个域名下，于是 location.origin 就是后端地址。
+   这样线上不需要在链接后面挂 ?api=，也不会踩混合内容和 CORS 两个坑。
+
+   代价说清楚：如果页面被放到"只能托管静态文件、没有 /api"的地方
+   （比如纯静态 Pages），同步按钮会显示出来但点下去报“生成失败”，
+   而不是像以前那样直接置灰。这种场景请改用 ?api= 指到真后端。 */
 const API_PARAM = new URLSearchParams(location.search).get('api');
 const API_BASE = API_PARAM
   ? API_PARAM.trim().replace(/\/+$/, '')
   : ((location.hostname === 'localhost' || location.hostname === '127.0.0.1')
       ? 'http://127.0.0.1:8010'
-      : '');
+      : (location.protocol === 'http:' || location.protocol === 'https:')
+          ? location.origin
+          : '');
 
 let SYNC_CODE = '';
 try { SYNC_CODE = localStorage.getItem(CODE_KEY) || ''; } catch (e) {}
